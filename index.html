@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612162140">
+<meta name="build" content="202612162142">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -485,7 +485,7 @@ function findKey(blocks,tuning){
  return{pc:a.pc,min:a.min,alt:a.s-R.s<.2?{pc:R.pc,min:R.min}:null,sure:a.s-o.s>.14&&a.s>.75,gap:a.s-o.s,rgap:a.s-R.s,slide,shift:slide};
 }
 /* chord shapes. q: semitones above the root; the first list must be present, the second may be left out */
-const Q={'':[[0,4],[7]],m:[[0,3],[7]],7:[[0,4,10],[7]],m7:[[0,3,10],[7]],maj7:[[0,4,11],[7]],mmaj7:[[0,3,11],[7]],5:[[0,7],[]],6:[[0,4,9],[7]],m6:[[0,3,9],[7]],69:[[0,4,9,2],[7]],sus2:[[0,2,7],[]],sus4:[[0,5,7],[]],'7sus4':[[0,5,10],[7]],'9sus4':[[0,5,10,2],[7]],'13sus4':[[0,5,10,9],[7,2]],dim:[[0,3,6],[]],dim7:[[0,3,6,9],[]],m7b5:[[0,3,6,10],[]],aug:[[0,4,8],[]],'7#5':[[0,4,8,10],[]],'7b5':[[0,4,6,10],[]],9:[[0,4,10,2],[7]],m9:[[0,3,10,2],[7]],maj9:[[0,4,11,2],[7]],add9:[[0,4,2],[7]],madd9:[[0,3,2],[7]],'7b9':[[0,4,10,1],[7]],'7#9':[[0,4,10,3],[7]],11:[[0,5,10,2],[7,4]],m11:[[0,3,10,5],[7,2]],13:[[0,4,10,9],[7,2]],m13:[[0,3,10,9],[7,2]],maj13:[[0,4,11,9],[7,2]],'maj7#11':[[0,4,11,6],[7]],'7#11':[[0,4,10,6],[7]]};
+const Q={'':[[0,4],[7]],m:[[0,3],[7]],7:[[0,4,10],[7]],m7:[[0,3,10],[7]],maj7:[[0,4,11],[7]],mmaj7:[[0,3,11],[7]],5:[[0,7],[]],6:[[0,4,9],[7]],m6:[[0,3,9],[7]],69:[[0,4,9,2],[7]],sus2:[[0,2,7],[]],sus4:[[0,5,7],[]],'7sus4':[[0,5,10],[7]],'7sus2':[[0,2,10],[7]],'9sus4':[[0,5,10,2],[7]],'13sus4':[[0,5,10,9],[7,2]],dim:[[0,3,6],[]],dim7:[[0,3,6,9],[]],m7b5:[[0,3,6,10],[]],aug:[[0,4,8],[]],'7#5':[[0,4,8,10],[]],'7b5':[[0,4,6,10],[]],9:[[0,4,10,2],[7]],m9:[[0,3,10,2],[7]],maj9:[[0,4,11,2],[7]],add9:[[0,4,2],[7]],madd9:[[0,3,2],[7]],'7b9':[[0,4,10,1],[7]],'7#9':[[0,4,10,3],[7]],11:[[0,5,10,2],[7,4]],m11:[[0,3,10,5],[7,2]],13:[[0,4,10,9],[7,2]],m13:[[0,3,10,9],[7,2]],maj13:[[0,4,11,9],[7,2]],'maj7#11':[[0,4,11,6],[7]],'7#11':[[0,4,10,6],[7]]};
 const X=null,FE={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],7:[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,X,1,1,0,X],sus4:[0,2,2,2,0,0],'7sus4':[0,2,0,2,0,0],5:[0,2,2,X,X,X],6:[0,X,-1,1,0,X],m6:[0,X,-1,0,0,X],m7b5:[0,X,0,0,-1,X],dim7:[0,X,-1,0,-1,X],aug:[0,X,2,1,1,X],'7#5':[0,X,0,1,1,X],9:[0,2,0,1,0,2],m9:[0,2,0,0,0,2],maj9:[0,X,1,1,0,2],13:[0,X,0,1,2,X],m11:[0,X,0,0,-2,X]},
  FA={'':[X,0,2,2,2,0],m:[X,0,2,2,1,0],7:[X,0,2,0,2,0],m7:[X,0,2,0,1,0],maj7:[X,0,2,1,2,0],sus2:[X,0,2,2,0,0],sus4:[X,0,2,2,3,0],'7sus4':[X,0,2,0,3,0],5:[X,0,2,2,X,X],6:[X,0,2,2,2,2],m6:[X,0,2,-1,1,X],m7b5:[X,0,1,0,1,X],dim7:[X,0,1,-1,1,X],aug:[X,0,3,2,2,X],9:[X,0,-1,0,0,X],m9:[X,0,-2,0,0,X],maj9:[X,0,-1,1,0,X],'7b9':[X,0,-1,0,-1,X],'7#9':[X,0,-1,0,1,X],'9sus4':[X,0,0,0,0,X],11:[X,0,0,0,0,X],69:[X,0,-1,-1,0,0],mmaj7:[X,0,2,1,1,0],'7b5':[X,0,1,0,2,X]};
 const OPEN={C:'x32010',D:'xx0232',E:'022100',G:'320003',A:'x02220',Am:'x02210',Em:'022000',Dm:'xx0231',C7:'x32310',D7:'xx0212',E7:'020100',G7:'320001',A7:'x02020',B7:'x21202',Am7:'x02010',Em7:'020000',Dm7:'xx0211',Cmaj7:'x32000',Dmaj7:'xx0222',Fmaj7:'xx3210',Gmaj7:'320002',Amaj7:'x02120',Emaj7:'021100',Cadd9:'x32030',Dsus2:'xx0230',Dsus4:'xx0233',Asus2:'x02200',Asus4:'x02230',Esus4:'022200',F:'133211',D6:'xx0202',C6:'x32210',G6:'320000',A6:'x02222',E6:'022120',Am6:'x02212',Em6:'022020',Em9:'020002',Ddim7:'xx0101',Csus2:'x30013'};
@@ -542,7 +542,7 @@ function fingering(f){
  let k=bar?1:0;const bars=bar?[{...bar,n:1}]:[];
  if(rest.length>4-k){/* too many for single fingers: the third finger can lie flat too */
   if(!bar&&L.length===1){out[L[0]]=1;rest=rest.slice(1)}
-  const v=rest[0].v,i0=rest[0].i,i1=rest[rest.length-1].i;if(rest.every(x=>x.v===v)&&f.slice(i0,i1+1).every(x=>x===v)){rest.forEach(x=>out[x.i]=3);return{f:out,bars:[...bars,{fret:v,a:i0,z:i1,n:3}]}}
+  const v=rest[0].v,i1=rest[rest.length-1].i;let i0=i1;while(i0>0&&f[i0-1]===v)i0--;const solo=rest.filter(x=>x.i<i0);if(rest.every(x=>x.v===v)&&i1-i0>0&&solo.length<2){solo.forEach(x=>out[x.i]=2);rest.filter(x=>x.i>=i0).forEach(x=>out[x.i]=3);return{f:out,bars:[...bars,{fret:v,a:i0,z:i1,n:3}]}}
   return{f:f.map(()=>0),bars}}
  rest.forEach((x,q)=>{k=Math.max(k+1,Math.min(x.v-lo+1,4-(rest.length-1-q)));out[x.i]=k});
  return{f:out,bars};
