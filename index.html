@@ -136,8 +136,13 @@ dialog::backdrop{background:#0008}dialog button{display:block;width:100%;text-al
   <div class="g" role="group" aria-label="Auto-scroll"><button id="sd" aria-label="Scroll slower">−</button><button id="play" aria-pressed="false">Scroll</button><button id="su" aria-label="Scroll faster">+</button></div>
  </div></div>
 </section>
-<dialog id="dl" aria-label="Library options"><button id="exp">Download backup</button><button id="cpy">Copy backup as text</button><button id="imp">Restore from backup</button><button id="o-link">Link loading</button><button class="close">Close</button><input type="file" id="file" accept=".json,application/json,.txt" hidden></dialog>
+<dialog id="dl" aria-label="Library options"><button id="exp">Download backup</button><button id="cpy">Copy backup as text</button><button id="imp">Restore from backup</button><button id="o-mark">Set up “Save to Tabs” button</button><button id="o-link">Link loading</button><button class="close">Close</button><input type="file" id="file" accept=".json,application/json,.txt" hidden></dialog>
 <dialog id="ds" aria-label="Tab options"><button id="o-edit">Edit</button><button id="o-simp"></button><button id="o-acc"></button><button id="o-pdf">Save as PDF</button><button id="o-raw">Show original text</button><button id="o-copy">Copy original text</button><button id="o-del" class="del">Delete tab</button><button class="close">Close</button></dialog>
+<style>#db p,#db li{font-size:15px}#db p{margin:8px 10px}#db ol{margin:0;padding:0 10px 0 30px}#db li{margin:4px 0}#db h3{font-size:16px;margin:14px 10px 4px}#mark{display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 10px;border-radius:8px;text-decoration:none}</style>
+<dialog id="db" aria-label="Save to Tabs button"><p>A bookmark that sends the tab you’re looking at to this app. If you select text first, it sends only that.</p>
+<h3>On a computer</h3><ol><li>Show your browser’s bookmarks or favorites bar.</li><li>Drag this button onto it:</li></ol><a id="mark" class="solid" href="#">Save to Tabs</a>
+<h3>On iPhone</h3><ol><li>Copy the code below.</li><li>In Safari, bookmark any page and name it Save to Tabs.</li><li>Edit that bookmark and paste the code over its address.</li></ol><button id="mcopy" class="txt">Copy the code</button>
+<p>Then open a tab’s page and choose the bookmark.</p><button class="close">Done</button></dialog>
 <dialog id="dk" aria-label="Link loading"><label for="proxy" style="display:block;padding:6px 10px">Proxy address</label><input id="proxy" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"><p style="margin:8px 10px;font-size:14px;color:var(--dim)">Ultimate Guitar links are fetched through this service, which sees the links you load.</p><button id="preset">Use the default</button><button class="close">Done</button></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 
@@ -551,9 +556,10 @@ async function bring(files){
 }
 /* Ultimate Guitar links. Needs a page outside Claude (such as GitHub Pages) and a CORS proxy.
    Approach from ugrip, MIT License, Copyright (c) 2020 Silas Rosenkranz, github.com/hedwiggggg/ugrip */
+const INSTEAD='Open the tab’s page and use the Save to Tabs button instead (set it up from ••• in the library).';
 const PROXY='https://api.codetabs.com/v1/proxy/?quest=';
 function readUG(html){
- const el=new DOMParser().parseFromString(html,'text/html').querySelector('.js-store');if(!el)throw{my:'The page didn’t come through. The site or the proxy may be blocking it. Copy the tab’s text instead.'};
+ const el=new DOMParser().parseFromString(html,'text/html').querySelector('.js-store');if(!el)throw{my:'The page was blocked. '+INSTEAD+''};
  let d;try{d=JSON.parse(el.getAttribute('data-content'))}catch{d=null}
  const find=(o,k)=>{if(!o||typeof o!=='object')return;if(typeof o[k]==='string'&&o[k])return o[k];for(const v of Object.values(o)){const x=find(v,k);if(x)return x}};
  const pd=d?.store?.page?.data||d,view=pd?.tab_view||{},tab=pd?.tab||pd,text=view.wiki_tab?.content||find(pd,'content');
@@ -570,12 +576,36 @@ async function fromLink(link){
  const ctl=job=new AbortController(),live=()=>job===ctl;let late=false,warn='',got='';const tm=setTimeout(()=>{late=true;ctl.abort()},25000);
  $('err').hidden=true;$('busy').hidden=false;$('pick').hidden=$('sample').hidden=true;$('save').disabled=true;say('Loading the tab…');
  try{const px=pref.proxy||PROXY,res=await fetch(px+(px.endsWith('=')?encodeURIComponent(u.href):u.href),{signal:ctl.signal,credentials:'omit'});
-  if(!res.ok)throw{my:'The proxy couldn’t load that page (error '+res.status+'). Copy the tab’s text instead.'};got=readUG(await res.text())}
- catch(e){if(late)warn='That took too long. Try again, or copy the tab’s text.';else if(e?.name!=='AbortError')warn=e?.my||'The proxy couldn’t be reached. Check Link loading in the library menu, or copy the tab’s text.'}
+  if(!res.ok)throw{my:'The proxy couldn’t load that page (error '+res.status+'). '+INSTEAD};got=readUG(await res.text())}
+ catch(e){if(late)warn='That took too long. '+INSTEAD;else if(e?.name!=='AbortError')warn=e?.my||'The link service couldn’t be reached. '+INSTEAD+''}
  clearTimeout(tm);if(!live())return;job=null;$('busy').hidden=true;$('pick').hidden=false;
  if(got){const a=$('raw'),had=a.value.trimEnd();zone(false);a.value=had?had+'\n\n'+got:got}
  read();if(warn)oops(warn);
 }
+/* bookmark button: runs on the tab's own page, then opens this app with the text after the # (never sent to a server) */
+function grab(app){
+ let t=String(getSelection()).trim();const head=document.title;
+ if(!t){try{
+  const d=JSON.parse(document.querySelector('.js-store').getAttribute('data-content')).store.page.data,g=d.tab,v=d.tab_view,m=v.meta||{};
+  if(v.wiki_tab.content&&head.toLowerCase().includes(g.song_name.toLowerCase())){
+   const h=['Title: '+g.song_name,'Artist: '+g.artist_name];if(m.tuning&&m.tuning.value)h.push('Tuning: '+m.tuning.value);if(m.capo)h.push('Capo: '+m.capo);
+   t=h.join('\n')+'\n\n'+v.wiki_tab.content}}catch(e){}}
+ else t=head+'\n\n'+t;
+ if(!t){const p=[...document.querySelectorAll('pre')].map(e=>e.innerText).sort((a,b)=>b.length-a.length)[0];if(p&&p.trim())t=head+'\n\n'+p}
+ if(!t)return alert('No tab found here. Select the tab text, then try again.');
+ location.href=app+'#tab='+encodeURIComponent(t);
+}
+const site=local&&!preview&&/^https?:$/.test(location.protocol);
+const markCode='javascript:'+encodeURIComponent('('+grab+')('+JSON.stringify(location.origin+location.pathname)+')');
+$('o-mark').onclick=()=>{$('dl').close();$('mark').href=markCode;$('db').showModal()};
+$('mark').onclick=e=>{e.preventDefault();toast('Drag this to your bookmarks bar.')};
+$('mcopy').onclick=()=>copy(markCode,'Code copied');
+function incoming(){
+ if(!location.hash.startsWith('#tab='))return;let t='';try{t=decodeURIComponent(location.hash.slice(5))}catch{}
+ history.replaceState(null,'',location.pathname);if(!t.trim())return;
+ openEdit(null);zone(false);$('raw').value=t;read();
+}
+addEventListener('hashchange',incoming);
 $('o-link').onclick=()=>{$('dl').close();$('proxy').value=pref.proxy||PROXY;$('dk').showModal()};
 $('proxy').onchange=()=>{const v=$('proxy').value.trim();if(v&&!/^https:\/\/\S+$/.test(v)){$('proxy').value=pref.proxy||PROXY;return toast('The proxy address must start with https://')}pref.proxy=v===PROXY?'':v;savePref()};
 $('preset').onclick=()=>{pref.proxy='';savePref();$('proxy').value=PROXY};
@@ -595,7 +625,7 @@ addEventListener('drop',e=>{dg=0;$('edit').classList.remove('drag');if(e.dataTra
 
 /* menus */
 document.querySelectorAll('dialog').forEach(d=>{d.onclick=e=>{if(e.target===d||e.target.classList.contains('close'))d.close()}});
-$('more').onclick=()=>{$('o-link').hidden=!local;$('exp').hidden=!local&&!dls;$('dl').showModal()};
+$('more').onclick=()=>{$('o-link').hidden=!local;$('o-mark').hidden=!site;$('exp').hidden=!local&&!dls;$('dl').showModal()};
 $('smore').onclick=()=>{stop();menu();$('o-raw').textContent=original?'Show rebuilt tab':'Show original text';$('ds').showModal()};
 $('o-edit').onclick=()=>{$('ds').close();openEdit(cur)};
 $('o-raw').onclick=()=>{$('ds').close();original=!original;drawSong()};
@@ -646,7 +676,7 @@ $('imp').onclick=()=>{$('dl').close();$('file').click()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  let a;try{const j=JSON.parse(await f.text());a=(Array.isArray(j)?j:j.tabs).filter(t=>t&&typeof t.raw==='string')}catch{return toast('That file isn’t a tab backup.')}
  let n=0;try{for(const t of a){const id=/^[\w-]{1,60}$/.test(t.id)?t.id:'t'+Date.now().toString(36)+n;await S.put({...t,id,tags:Array.isArray(t.tags)?t.tags.map(String):[]});n++}toast(`Restored ${n} tab${n===1?'':'s'}`)}catch{toast(`Restored ${n} of ${a.length}. Try again for the rest.`)}};
-boot();
+boot();incoming();
 }
 </script>
 </body></html>
