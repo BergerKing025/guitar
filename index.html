@@ -147,8 +147,33 @@ dialog::backdrop{background:#0008}dialog button{display:block;width:100%;text-al
   <div class="g" role="group" aria-label="Auto-scroll"><button id="sd" aria-label="Scroll slower">−</button><button id="play" aria-pressed="false">Scroll</button><button id="su" aria-label="Scroll faster">+</button></div>
  </div></div>
 </section>
+<style>
+#segv .in{max-width:1800px}#mix .in{max-width:1100px}@media(min-width:900px){#segv .in,#mix .in{padding-inline:32px}}
+.slot{display:flex;align-items:center;gap:10px;width:100%;color:var(--link);font-size:14px;font-weight:600;padding:0;margin:2px 0}
+.slot::before,.slot::after{content:"";border-top:1px dashed var(--str);flex:0 0 16px}.slot::after{flex:1}
+.hd{margin:14px 0 10px;padding:10px;background:var(--field);border-radius:10px}.hd>div{display:flex;gap:8px;max-width:520px}
+.hd,.slot{font-family:Archivo,system-ui,sans-serif}.hd input{background:var(--bg);font-weight:600}.hd .quick{flex-wrap:wrap;gap:4px;margin-top:8px;max-width:none}.quick button{border:1px solid var(--line);background:var(--bg);font-size:14px}
+</style>
+<section class="view" id="segv" hidden>
+ <div class="bar"><div class="in"><button id="gcancel">Cancel</button><h2>Edit sections</h2><button class="solid" id="gdone">Done</button></div></div>
+ <div class="body" id="gscroll"><div class="in"><div class="sheet" id="gsheet"></div></div></div>
+</section>
+<style>
+#mbody{padding-block:12px 24px}#mbody p{margin:4px 0 12px}
+.pt{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}.pt.new{border-color:var(--blue);border-width:2px}
+.pt>.hdr{display:flex;align-items:center;gap:6px}.pt input[type=text]{flex:1;font-weight:600}.pt .hdr button svg{width:20px;height:20px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pt .hdr button{padding:0}.pt button:disabled{opacity:.3}
+.pt small{display:block;font-size:14px;color:var(--dim);margin-top:6px}.pt small.w{color:var(--red)}
+.pt summary{min-height:44px;display:flex;align-items:center;color:var(--link);font-weight:600;font-size:14px;cursor:pointer}.pt .sheet{padding:0}
+.pk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
+select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:0 8px;max-width:100%}
+.wide{width:100%;border:1px dashed var(--str);color:var(--link);font-weight:600}
+</style>
+<section class="view" id="mix" hidden>
+ <div class="bar"><div class="in"><button id="mback">Cancel</button><h2 id="mtitle"></h2><button class="solid" id="mgo">Save</button></div></div>
+ <div class="body" id="mscroll"><div class="in" id="mbody"></div></div>
+</section>
 <dialog id="dl" aria-label="Library options"><button id="exp">Download backup</button><button id="cpy">Copy backup as text</button><button id="imp">Restore from backup</button><button id="o-mark">Set up “Save to Tabs” button</button><button id="o-link">Link loading</button><button class="close">Close</button><input type="file" id="file" accept=".json,application/json,.txt" hidden></dialog>
-<dialog id="ds" aria-label="Tab options"><button id="o-edit">Edit</button><button id="o-simp"></button><button id="o-acc"></button><button id="o-pdf">Save as PDF</button><button id="o-raw">Show original text</button><button id="o-copy">Copy original text</button><button id="o-del" class="del">Delete tab</button><button class="close">Close</button></dialog>
+<dialog id="ds" aria-label="Tab options"><button id="o-edit">Edit</button><button id="o-seg">Edit sections</button><button id="o-mix">Combine with another tab</button><button id="o-simp"></button><button id="o-acc"></button><button id="o-pdf">Save as PDF</button><button id="o-raw">Show original text</button><button id="o-copy">Copy original text</button><button id="o-del" class="del">Delete tab</button><button class="close">Close</button></dialog>
 <style>#db p,#db li{font-size:15px}#db p{margin:8px 10px}#db ol{margin:0;padding:0 10px 0 30px}#db li{margin:4px 0}#db h3{font-size:16px;margin:14px 10px 4px}#mark{display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 10px;border-radius:8px;text-decoration:none}</style>
 <dialog id="db" aria-label="Save to Tabs button"><p>A bookmark that sends the tab you’re looking at to this app. If you select text first, it sends only that.</p>
 <h3>On a computer</h3><ol><li>Show your browser’s bookmarks or favorites bar.</li><li>Drag this button onto it:</li></ol><a id="mark" class="solid" href="#">Save to Tabs</a>
@@ -248,6 +273,7 @@ function parse(text,known=[]){
  let head=L.findIndex(l=>l&&music(l));if(head<0)head=Math.min(L.length,25);
  for(i=0;i<Math.min(L.length,Math.max(head,40));i++){
   let l=L[i].replace(/^\s*\{(.*)\}\s*$/,'$1'),k;
+  if(/^\s*\(Played /.test(l))continue;
   if(tabLine(l))continue;
   if(k=/^\W*(title|t|song(?: title| name)?|artist|st|subtitle|band|by|performed by|album|key|tuning|capo)\s*[:=]\s*(.+)$/i.exec(l)){
    const n=k[1].toLowerCase(),v=k[2].trim();
@@ -274,33 +300,35 @@ function parse(text,known=[]){
   if(/[.!?]$/.test(l)&&l.length>40)break;
   if(!m.title){m.title=strip(l);use.add(i)}else{m.artist=strip(l.replace(/^by\s+/i,''));use.add(i)}
  }
- const push=b=>{if(b.k==='gap'&&(!blocks.length||blocks[blocks.length-1].k==='gap'))return;blocks.push(b)};
+ /* a note squeezed between two lines of tab belongs to the one below it, except palm mutes in tabs that write those underneath */
+ let pmB=0,pmA=0;L.forEach((l,n)=>{if(!/P\.?M/.test(l)||tabLine(l))return;const u=n>0&&!!tabLine(L[n-1]),d=!!(L[n+1]&&tabLine(L[n+1]));if(u&&!d)pmB++;else if(d&&!u)pmA++});const pmBelow=pmB>pmA;
+ const push=b=>{if(b.k==='gap'&&(!blocks.length||blocks[blocks.length-1].k==='gap'))return;if(b.ln===undefined)b.ln=i;blocks.push(b)};
  for(i=0;i<L.length;i++){
   const l=L[i];
   if(use.has(i))continue;
   if(!l.trim()){push({k:'gap'});continue}
   let t=tabLine(l);if(!t&&L[i+1]&&tabLine(L[i+1])&&L[i+2]&&tabLine(L[i+2]))t=oddLine(l);
   if(t){
-   const run=[t];let j=i+1,dbl=false;
+   t.li=i;const run=[t];let j=i+1,dbl=false;
    for(;j<L.length;j++){
     if(!L[j].trim()){
      const nx=L[j+1]!==undefined&&(tabLine(L[j+1])||oddLine(L[j+1]));
      if(nx&&(run.length<3||dbl)&&!(dbl&&run.length>=4&&run.length%6===0)){dbl=true;continue}break}
-    const x=tabLine(L[j])||oddLine(L[j]);if(!x)break;run.push(x)}
+    const x=tabLine(L[j])||oddLine(L[j]);if(!x)break;x.li=j;run.push(x)}
    if(run.length>=3){
     const sys=split(run).map(g=>{const r=repair(g.map(x=>x.body));
-     return{k:'tab',names:g.map(x=>x.n),rows:r.rows,fix:r.fix,tail:g.map(x=>x.tail).filter(Boolean).join(' '),above:[],below:[]}});
+     return{k:'tab',ln:g[0].li,names:g.map(x=>x.n),rows:r.rows,fix:r.fix,tail:g.map(x=>x.tail).filter(Boolean).join(' '),above:[],below:[]}});
     const at=t.at,cut=s=>s.slice(0,at).trim()?s:s.slice(at);
     for(let n=0;n<2;n++){const b=blocks[blocks.length-1];
-     if(b&&(b.k==='chords'||b.k==='text'&&annot(b.t))){blocks.pop();sys[0].above.unshift({t:cut(b.t),c:b.k==='chords'})}else break}
-    for(let n=0;n<2&&j<L.length&&L[j].trim()&&!isChords(L[j])&&!sec1.test(L[j])&&!/^\s*\[/.test(L[j])&&annot(L[j]);n++)sys[sys.length-1].below.push({t:cut(L[j++]),c:false});
+     if(b&&(b.k==='chords'||b.k==='text'&&annot(b.t))){blocks.pop();sys[0].ln=b.ln;sys[0].above.unshift({t:cut(b.t),c:b.k==='chords'})}else break}
+    for(let n=0;n<2&&j<L.length&&L[j].trim()&&!tabLine(L[j])&&!isChords(L[j])&&!sec1.test(L[j])&&!/^\s*\[/.test(L[j])&&annot(L[j])&&!(L[j+1]&&tabLine(L[j+1])&&!(pmBelow&&/P\.?M/.test(L[j])));n++)sys[sys.length-1].below.push({t:cut(L[j++]),c:false});
     sys.forEach(s=>{push(s);tabs.push(s)});i=j-1;continue}
    if(!/[\d|]/.test(t.body))continue;
    push({k:'pre',t:l});continue}
   if(/^[\s\-=_*#~.+]+$/.test(l))continue;
   let k;
   const il=inline(l);if(il){push(il.l.trim()?{k:'pair',...il}:{k:'chords',t:il.c});continue}
-  if(k=/^\s*\[([^\]]{1,50})\]\s*(.*)$/.exec(l)){push({k:'sec',t:k[1].trim()});if(k[2])push(isChords(k[2])?{k:'chords',t:k[2]}:{k:'text',t:k[2]});continue}
+  if(k=/^\s*\[([^\]]{1,50})\]\s*(.*)$/.exec(l)){push({k:'sec',t:k[1].trim(),rest:k[2]});if(k[2])push(isChords(k[2])?{k:'chords',t:k[2]}:{k:'text',t:k[2]});continue}
   if(k=/^\s*\{(?:c|comment|start_of_\w+|so[cvb])\s*:?\s*([^}]*)\}/i.exec(l)){if(k[1])push({k:'sec',t:k[1]});continue}
   if(/^\s*\{.*\}\s*$/.test(l))continue;
   if(isChords(l)){
@@ -308,7 +336,7 @@ function parse(text,known=[]){
    if(n&&n.trim()&&!use.has(i+1)&&!isChords(n)&&!tabLine(n)&&!sec1.test(n)&&!sec2.test(n)&&!/^\s*\[/.test(n)&&!/^[\s\-=_*#~.+]+$/.test(n)&&!(annot(n)&&L[i+2]&&tabLine(L[i+2]))){push({k:'pair',c:l,l:n});i++}
    else push({k:'chords',t:l});continue}
   if(sec1.test(l)){push({k:'sec',t:l.trim().replace(/[:.\-]\s*$/,'')});continue}
-  if((k=sec2.exec(l))&&isChords(k[2])){push({k:'sec',t:k[1].trim()});push({k:'chords',t:k[2]});continue}
+  if((k=sec2.exec(l))&&isChords(k[2])){push({k:'sec',t:k[1].trim(),rest:k[2]});push({k:'chords',t:k[2]});continue}
   push({k:'text',t:l});
  }
  while(blocks.length&&blocks[blocks.length-1].k==='gap')blocks.pop();
@@ -449,7 +477,7 @@ async function boot(){
  }catch{clearTimeout(timer);$('status').textContent='Your library couldn’t be reached. Sign in or reopen to try again.'}
 }
 const draw=()=>{if(view==='lib')drawLib();else if(view==='song'&&cur){const n=tabs.find(t=>t.id===cur.id);if(n){const ch=JSON.stringify(n)!==JSON.stringify(cur);cur=n;if(ch)drawSong()}}};
-function go(v){view=v;for(const x of['lib','edit','song'])$(x).hidden=x!==v;stop();if(v==='lib')drawLib()}
+function go(v){view=v;for(const x of['lib','edit','song','segv','mix'])$(x).hidden=x!==v;stop();if(v==='lib')drawLib()}
 
 /* toast */
 let tt;function toast(msg,undo){const t=$('toast'),b=t.querySelector('button');t.querySelector('span').textContent=msg;b.hidden=!undo;t.style.paddingRight=undo?'6px':'16px';b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500)}
@@ -500,11 +528,15 @@ function sysView(b,tr,o,p){
 }
 const noteHTML=(r,h)=>r.replace(/-+|\||[A-G][#b]?|[^-|A-G]+/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':/^[A-G]/.test(x)?`<b${x===h?' class="h"':''}>${x}</b>`:`<b class="t">${esc(x)}</b>`);
 const strHTML=r=>r.replace(/-+|\||[a-zA-Z~\/\\^*:()<>=.\[\]]+|[^-|]/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':x==='?'?'<b class="q">?</b>':/^\d/.test(x)?`<b>${x}</b>`:`<b class="${/^[xX]+$/.test(x)?'':'t'}">${esc(x)}</b>`);
+const isMusic=b=>b.k==='tab'||b.k==='pair'||b.k==='chords';
+/* headings worth showing: not when a single one covers the whole tab */
+function sections(p){const U=units(p),o=[];p.blocks.forEach((b,i)=>{if(b.k==='sec')o.push({t:b.t,u:U[i]})});if(!o.length)return[];const f=p.blocks.findIndex(b=>b.k==='sec');if(p.blocks.slice(0,f).some(isMusic))o.unshift({t:'Start',u:0});return o.length>1?o:[]}
 function sheetHTML(p,fit,tr,o){
+ const heads=sections(p).length>0;
  let n=0;const U=units(p),out=[];p.blocks.forEach((b,bi)=>{out[U[bi]]=(out[U[bi]]||'')+one(b)});return out.map((h,i)=>`<section data-u="${i}">${h||''}</section>`).join('');
  function one(b){
   if(b.k==='gap')return'<div class="gap"></div>';
-  if(b.k==='sec')return`<h4 data-n="${n++}">${esc(b.t)}</h4>`;
+  if(b.k==='sec')return!heads?'':`<h4 data-n="${n++}">${esc(b.t)}</h4>`;
   if(b.k==='chords')return TabParser.wrapPair([TabParser.shift(b.t,tr,o)],fit).map(x=>`<div class="ln c">${esc(x[0])}</div>`).join('');
   if(b.k==='pair')return'<div class="pr">'+TabParser.wrapPair([TabParser.shift(b.c,tr,o),b.l],fit).map(x=>(x[0].trim()?`<div class="ln c">${esc(x[0])}</div>`:'')+`<div class="ln">${esc(x[1])||' '}</div>`).join('')+'</div>';
   if(b.k==='pre')return`<div class="rawv">${esc(b.t)}</div>`;
@@ -525,7 +557,7 @@ function drawSong(){
  const t=cur;parsed=TabParser.parse(t.raw||'');const el=$('sheet'),fit=fitCols(el,pref.fs);lastW=el.clientWidth;
  $('st').textContent=t.title||'Untitled';parsed.K=keyOf(t,parsed);
  $('info').textContent=[t.artist,t.album,t.tuning&&t.tuning+(/standard|tuning/i.test(t.tuning)?' tuning':''),t.capo?'Capo '+t.capo:'',keyLine(parsed.K)].filter(Boolean).join(' · ');
- const U=units(parsed),secs=[];parsed.blocks.forEach((b,i)=>{if(b.k==='sec')secs.push({t:b.t,u:U[i]})});secU=secs.map(x=>x.u);
+ const U=units(parsed),secs=sections(parsed);secU=secs.map(x=>x.u);
  if(original||solo>Math.max(...U,0))solo=-1;
  $('secs').hidden=original||secs.length<2;
  const sig=secs.map(x=>x.t).join('\n');if($('jump').dataset.sig!==sig){$('jump').dataset.sig=sig;$('jump').innerHTML=secs.map((x,i)=>`<button data-j="${i}">${esc(x.t)}</button>`).join('')}
@@ -539,7 +571,7 @@ function drawSong(){
 }
 /* the section bar sits outside the scrolling area and never changes size, so a second click always lands on the same button */
 function mark(){[...$('jump').children].forEach((b,i)=>{b.classList.toggle('on',solo>=0&&secU[i]===solo);b.classList.toggle('at',solo<0&&i===at);b.setAttribute('aria-pressed',String(solo>=0&&secU[i]===solo))});$('solo').classList.toggle('on',solo>=0);$('solo').textContent=solo>=0?'Show all':'Isolate'}
-function toSection(i){at=i;const s=$('scroll'),h=$('sheet').querySelector(`[data-u="${secU[i]}"] h4`);if(h)s.scrollTop+=h.getBoundingClientRect().top-s.getBoundingClientRect().top-6;hold=s.scrollTop;mark()}
+function toSection(i){at=i;const s=$('scroll'),q=$('sheet').querySelector(`[data-u="${secU[i]}"]`),h=q?.querySelector('h4')||q;if(h)s.scrollTop+=h.getBoundingClientRect().top-s.getBoundingClientRect().top-6;hold=s.scrollTop;mark()}
 function isolate(i){stop();solo=i<0?-1:secU[i];drawSong();if(i<0)toSection(at);else{at=i;$('scroll').scrollTop=0;hold=0;mark()}}
 let tap=null;$('jump').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.j,n=performance.now(),twice=tap&&tap.i===i&&n-tap.n<550;
  if(twice){const was=tap.was;tap=null;if(was===secU[i])isolate(-1);else if(solo!==secU[i])isolate(i);return}
@@ -547,7 +579,7 @@ let tap=null;$('jump').onclick=e=>{const b=e.target.closest('button');if(!b)retu
 $('solo').onclick=()=>isolate(solo>=0?-1:at);
 /* underline the section you are in while scrolling */
 $('scroll').addEventListener('scroll',()=>{if(view!=='song'||solo>=0||!secU.length)return;const s=$('scroll');if(hold!==null&&Math.abs(s.scrollTop-hold)<4)return;hold=null;
- const y=s.getBoundingClientRect().top+s.clientHeight*.25;let k=0;$('sheet').querySelectorAll('h4').forEach((h,i)=>{if(h.getBoundingClientRect().top<=y)k=i});if(s.scrollTop+s.clientHeight>=s.scrollHeight-2)k=secU.length-1;
+ const y=s.getBoundingClientRect().top+s.clientHeight*.25;let k=0;secU.forEach((u,i)=>{const h=$('sheet').querySelector(`[data-u="${u}"]`);if(h&&h.getBoundingClientRect().top<=y)k=i});if(s.scrollTop+s.clientHeight>=s.scrollHeight-2)k=secU.length-1;
  if(k!==at){at=k;mark();const J=$('jump'),b=J.children[k],a=b.offsetLeft-J.offsetLeft;if(a<J.scrollLeft||a+b.offsetWidth>J.scrollLeft+J.clientWidth)J.scrollLeft=a-40}},{passive:true});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&view==='song'&&solo>=0&&!document.querySelector('dialog[open]'))isolate(-1)});
 $('fn').onclick=e=>{const b=e.target.closest('button');if(!b)return;pref.notes=b.dataset.v==='1';savePref();drawSong()};
@@ -561,6 +593,101 @@ const speed=d=>{pref.speed=Math.min(90,Math.max(4,Math.round(pref.speed*(d>0?1.2
 $('back').onclick=()=>go('lib');
 const ro=new ResizeObserver(()=>{if(view==='song'&&$('sheet').clientWidth!==lastW)drawSong()});ro.observe($('scroll'));
 document.fonts?.ready.then(()=>{if(view==='song')drawSong()});
+
+/* split a tab into sections: headings are kept as [Name] lines in the tab's text */
+let seg=null;const QUICK=['Intro','Verse','Pre-Chorus','Chorus','Bridge','Riff','Solo','Interlude','Outro'];
+function freeName(base,ln){const used=new Set([...seg.names].filter(([k])=>k!==ln).map(([,v])=>low(v).trim()));if(!used.has(low(base)))return base;let n=2;while(used.has(low(base+' '+n)))n++;return base+' '+n}
+function openSeg(){const pr=TabParser.parse(cur.raw||'');seg={p:pr,old:new Map(),names:new Map(),active:-1};pr.blocks.forEach(b=>{if(b.k==='sec'){seg.old.set(b.ln,b);seg.names.set(b.ln,b.t)}});pr.K=keyOf(cur,pr);go('segv');drawSeg();$('gscroll').scrollTop=0}
+function drawSeg(){
+ const el=$('gsheet'),y=$('gscroll').scrollTop,fit=fitCols(el,pref.fs);let prev='start',h='';
+ const head=ln=>`<div class="hd" data-ln="${ln}"><div><input id="g-${ln}" aria-label="Section name" maxlength="40" value="${esc(seg.names.get(ln))}" autocomplete="off"><button class="txt" data-del="${ln}">Remove</button></div>${seg.active===ln?'<div class="quick">'+QUICK.map(q=>`<button data-q="${q}" data-for="${ln}">${q}</button>`).join('')+'</div>':''}</div>`;
+ for(const b of seg.p.blocks){
+  if(b.k==='gap'){if(prev!=='head'&&prev!=='start')prev='gap';h+='<div class="gap"></div>';continue}
+  if(b.k==='sec'){if(seg.names.has(b.ln)){h+=head(b.ln);prev='head'}else prev='gap';continue}
+  if(seg.names.has(b.ln)&&!seg.old.has(b.ln)){h+=head(b.ln);prev='head'}
+  else if(prev!=='head'&&(prev!=='line'||b.k==='tab'))h+=`<button class="slot" data-add="${b.ln}">Start a section here</button>`;
+  h+=sheetHTML({...seg.p,blocks:[b]},fit,cur.tr||0,cur);prev='line';
+ }
+ el.innerHTML=h||'<p>There’s nothing to split in this tab.</p>';fitCols(el,pref.fs);$('gscroll').scrollTop=y;
+}
+$('gsheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.add){const ln=+d.add;seg.names.set(ln,freeName('Section',ln));seg.active=ln;drawSeg();if(matchMedia('(hover:hover)').matches){const i=$('g-'+ln);i.focus({preventScroll:true});i.select()}}
+ else if(d.del){seg.names.delete(+d.del);seg.active=-1;drawSeg()}
+ else if(d.q){const ln=+d.for;seg.names.set(ln,freeName(d.q,ln));$('g-'+ln).value=seg.names.get(ln)}};
+$('gsheet').oninput=e=>{const h=e.target.closest('.hd');if(h)seg.names.set(+h.dataset.ln,e.target.value)};
+$('gsheet').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}};
+/* a section name that reads as a chord ("A") would be taken for one */
+const fix=x=>{x=(x||'').replace(/[\[\]{}]/g,'').trim();return x&&TabParser.isChords(x)?'Part '+x:x},rawLines=t=>(t.raw||'').replace(/\r\n?/g,'\n').split('\n');
+function segText(){
+ const L=rawLines(cur);
+ for(const ln of[...new Set([...seg.old.keys(),...seg.names.keys()])].sort((a,b)=>b-a)){
+  const o=seg.old.get(ln),n=fix(seg.names.get(ln));
+  if(o){if(seg.names.get(ln)===o.t)continue;if(n)L[ln]='['+n+']'+(o.rest?' '+o.rest:'');else if(o.rest)L[ln]=o.rest;else L.splice(ln,1)}
+  else if(n)L.splice(ln,0,...(ln>0&&L[ln-1].trim()?['']:[]),'['+n+']')}
+ return L.join('\n');
+}
+$('o-seg').onclick=()=>{$('ds').close();openSeg()};
+$('gcancel').onclick=()=>{seg=null;openSong(cur.id)};
+$('gdone').onclick=async()=>{
+ const was=cur,raw=segText();if(raw===(was.raw||'').replace(/\r\n?/g,'\n')){seg=null;return openSong(was.id)}
+ const t={...was,raw};$('gdone').disabled=true;
+ try{await S.put(t);tabs=tabs.filter(x=>x.id!==t.id).concat(t);seg=null;openSong(t.id);toast('Sections updated',()=>S.put(was).then(()=>{tabs=tabs.filter(x=>x.id!==was.id).concat(was);if(view==='song'&&cur.id===was.id)openSong(was.id);else draw()}).catch(fail))}catch{fail()}
+ $('gdone').disabled=false};
+
+/* combine: every tab is a list of parts, and parts can come from any saved tab */
+let mix=null;const trim=a=>{let i=0,j=a.length;while(i<j&&!a[i].trim())i++;while(j>i&&!a[j-1].trim())j--;return a.slice(i,j)};
+function partsOf(t,whole){
+ const p=TabParser.parse(t.raw||''),L=rawLines(t),B=p.blocks,st=[],fs=B.findIndex(b=>b.k==='sec'),src={title:t.title,tuning:t.tuning||'',capo:t.capo||''};
+ if(fs>=0){const f=B.slice(0,fs);if(f.some(isMusic))st.push({ln:f.find(b=>b.k!=='gap').ln,name:'Start'});B.forEach(b=>{if(b.k==='sec')st.push({ln:b.ln,name:b.t,sec:b})})}
+ else if(whole){const f=B.find(b=>b.k!=='gap');if(f)st.push({ln:f.ln,name:'Main'})}
+ else{let gap=true,n=0;B.forEach(b=>{if(b.k==='gap')gap=true;else if(gap){st.push({ln:b.ln,name:'Part '+(++n)});gap=false}})}
+ return{pre:trim(L.slice(0,st[0]?.ln??L.length)),parts:st.map((x,i)=>{const a=L.slice(x.ln,st[i+1]?.ln??L.length);if(x.sec)a.splice(0,1,...(x.sec.rest?[x.sec.rest]:[]));return{name:x.name,body:trim(a),src}}).filter(x=>x.body.length)};
+}
+const differs=(a,b)=>{const n=x=>({t:x.tuning||'Standard',c:String(x.capo||'')}),x=n(a),y=n(b);return[x.t.toLowerCase()!==y.t.toLowerCase()?x.t:'',x.c!==y.c?(x.c?'capo '+x.c:'no capo'):''].filter(Boolean).join(', ')};
+function partView(pt,w){const q=TabParser.parse('[x]\n'+pt.body.join('\n'));q.blocks=q.blocks.filter(b=>b.k!=='sec');return sheetHTML(q,w,0,pt.src)}
+function openMix(){const b=partsOf(cur,true);mix={base:cur,pre:b.pre,parts:b.parts,step:'list',keep:true,q:'',fresh:new Set()};go('mix');drawMix();$('mscroll').scrollTop=0}
+function drawMix(){
+ const el=$('mbody'),M=mix,ic=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+ el.innerHTML='<div class="sheet"></div>';const fit=fitCols(el.firstChild,12)-4;
+ $('mback').textContent=M.step==='list'?'Cancel':'Back';$('mgo').hidden=M.step==='tabs';
+ if(M.step==='list'){
+  $('mtitle').textContent='Combine';$('mgo').textContent='Save';$('mgo').disabled=!M.parts.length;
+  el.innerHTML='<button class="wide" id="m-add">Add parts from another tab</button><br><br>'+M.parts.map((x,i)=>{const d=x.src.title===M.base.title&&!M.fresh.has(x)?'':x.src.title,w=differs(x.src,M.base);
+   return`<div class="pt${M.fresh.has(x)?' new':''}" data-i="${i}"><div class="hdr"><input type="text" id="m-n${i}" aria-label="Part name" maxlength="40" value="${esc(x.name)}" placeholder="No heading" autocomplete="off"><button data-up aria-label="Move up"${i?'':' disabled'}>${ic('M12 19V5M6 11l6-6 6 6')}</button><button data-dn aria-label="Move down"${i<M.parts.length-1?'':' disabled'}>${ic('M12 5v14M6 13l6 6 6-6')}</button><button data-rm aria-label="Remove">${ic('M6 6l12 12M18 6L6 18')}</button></div>${d?`<small>From ${esc(d)}</small>`:''}${w?`<small class="w">Different setup: ${esc(w)}</small>`:''}<details><summary>Preview</summary><div class="sheet" style="--fs:12px"></div></details></div>`}).join('')
+   +`<label class="pk"><input type="checkbox" id="m-keep"${M.keep?' checked':''}>Save as a new tab and keep the original</label>`;
+  el.querySelectorAll('details').forEach((d,i)=>d.ontoggle=()=>{const s=d.querySelector('.sheet');if(d.open&&!s.innerHTML)s.innerHTML=partView(M.parts[i],fit)});
+ }else if(M.step==='tabs'){
+  $('mtitle').textContent='Choose a tab';el.innerHTML='<input type="search" id="m-q" placeholder="Search songs, artists, tags" aria-label="Search tabs" autocomplete="off"><div id="m-list"></div>';$('m-q').value=M.q;$('m-q').oninput=()=>{M.q=$('m-q').value;mixList()};mixList();
+ }else{
+  const t=M.step,w=differs(t,M.base);$('mtitle').textContent=t.title;
+  el.innerHTML=(w?`<p>This tab uses a different setup (${esc(w)}). Parts you add will say so.</p>`:'')+`<p><label for="m-at">Add after </label><select id="m-at">${M.parts.map((x,i)=>`<option value="${i+1}">${esc(x.name||'No heading')}</option>`).reverse().join('')}<option value="0">The very start</option></select></p>`
+   +M.src.map((x,i)=>`<div class="pt"><label class="pk"><input type="checkbox" data-s="${i}" id="m-s${i}"${M.sel.has(i)?' checked':''}>${esc(x.name)}</label><div class="sheet" style="--fs:12px">${partView(x,fit)}</div></div>`).join('')+(M.src.length?'':'<p>There’s nothing to add from this tab.</p>');
+  pickCount();
+ }
+}
+function mixList(){const b=mix.base,q=low(mix.q).split(/\s+/).filter(Boolean),near=t=>(low(t.title).startsWith(low(b.title).slice(0,12))?0:2)+(low(t.artist)===low(b.artist)?0:1);
+ const a=tabs.filter(t=>t.id!==b.id&&q.every(w=>low([t.title,t.artist,t.album,(t.tags||[]).join(' ')].join(' ')).includes(w))).sort((x,y)=>near(x)-near(y)||cmp(x.title,y.title));
+ $('m-list').innerHTML=a.length?a.map(t=>`<button class="row" style="width:100%;border-bottom:1px solid var(--line)" data-t="${esc(t.id)}"><b>${esc(t.title)}</b><span>${esc([t.artist,t.kind,t.tuning].filter(Boolean).join(' · '))}</span></button>`).join(''):`<p><br>${tabs.length>1?'No tabs match.':'Save the other tab to your library first, then come back here.'}</p>`}
+function pickCount(){const n=mix.sel.size;$('mgo').disabled=!n;$('mgo').textContent=n?`Add ${n}`:'Add'}
+$('mbody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const M=mix,i=+b.closest('.pt')?.dataset.i,d=b.dataset;
+ if(b.id==='m-add'){M.step='tabs';drawMix();$('mscroll').scrollTop=0}
+ else if(d.t){M.step=tabs.find(t=>t.id===d.t);M.src=partsOf(M.step).parts;M.headed=TabParser.parse(M.step.raw||'').blocks.some(x=>x.k==='sec');M.sel=new Set();drawMix();$('mscroll').scrollTop=0}
+ else if('rm'in d){const x=M.parts[i];M.parts.splice(i,1);drawMix();toast('Removed '+(x.name||'part'),()=>{if(mix===M){M.parts.splice(i,0,x);drawMix()}})}
+ else if('up'in d||'dn'in d){const j='up'in d?i-1:i+1,s=$('mscroll'),y=b.getBoundingClientRect().top;[M.parts[i],M.parts[j]]=[M.parts[j],M.parts[i]];drawMix();const n=$('mbody').querySelector(`[data-i="${j}"] [data-${'up'in d?'up':'dn'}]`);s.scrollTop+=n.getBoundingClientRect().top-y;n.focus({preventScroll:true})}};
+$('mbody').oninput=e=>{const t=e.target;if(t.id==='m-keep')mix.keep=t.checked;else if(t.dataset.s){t.checked?mix.sel.add(+t.dataset.s):mix.sel.delete(+t.dataset.s);pickCount()}else if(/^m-n/.test(t.id))mix.parts[+t.id.slice(3)].name=t.value};
+$('o-mix').onclick=()=>{$('ds').close();openMix()};
+$('mback').onclick=()=>{const s=mix.step;if(s==='list'){const id=mix.base.id;mix=null;openSong(id)}else{mix.step=s==='tabs'?'list':'tabs';drawMix();$('mscroll').scrollTop=0}};
+$('mgo').onclick=async()=>{
+ const M=mix;
+ if(M.step!=='list'){
+  /* neighbouring pieces of a tab without headings join into one part */
+  const idx=[...M.sel].sort((a,b)=>a-b),got=[];for(const i of idx){const x=M.src[i],l=got[got.length-1];if(!M.headed&&l&&l.last===i-1){l.p.body=[...l.p.body,'',...x.body];l.last=i}else got.push({p:{...x,body:[...x.body]},last:i})}
+  const used=new Set(M.parts.map(x=>low(x.name))),add=got.map(({p})=>{let n=M.headed&&p.name!=='Start'?p.name:'Added part',k=2;const b=n;while(used.has(low(n)))n=b+' '+k++;used.add(low(n));return{...p,name:n}});
+  const at=+$('m-at').value;M.parts.splice(at,0,...add);M.fresh=new Set(add);M.step='list';drawMix();$('mbody').querySelector('.pt.new')?.scrollIntoView({block:'center'});return}
+ const raw=[M.pre.join('\n'),...M.parts.map(x=>{const n=fix(x.name),w=differs(x.src,M.base);return[n?`[${n}]`:'',w?`(Played in a different setup: ${w})`:'',...x.body].filter((l,i)=>i>1||l).join('\n')})].filter(Boolean).join('\n\n')+'\n';
+ const was=M.base,k=TabParser.parse(raw).kind,t=M.keep?{...was,id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),added:Date.now(),fav:false,title:was.title+' (combined)',raw,kind:k}:{...was,raw,kind:k};
+ $('mgo').disabled=true;
+ try{await S.put(t);tabs=tabs.filter(x=>x.id!==t.id).concat(t);mix=null;openSong(t.id);toast(M.keep?'Saved as a new tab':'Tab updated',M.keep?null:()=>S.put(was).then(()=>{tabs=tabs.filter(x=>x.id!==was.id).concat(was);if(view==='song'&&cur.id===was.id)openSong(was.id);else draw()}).catch(fail))}catch{fail();$('mgo').disabled=false}};
 
 /* edit */
 const F=['title','artist','album','tags','tuning','key','capo'],touched=new Set();let dt,pv=null;
@@ -755,7 +882,7 @@ $('preset').onclick=()=>{pref.proxy='';savePref();$('proxy').value=PROXY};
 $('halt').onclick=()=>job?.abort();
 $('pick').onclick=()=>$('media').click();$('media').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)bring(f)};
 document.addEventListener('paste',e=>{
- if(view==='song'||['q','proxy'].includes(e.target.id)||/^f-/.test(e.target.id))return;
+ if(['song','segv','mix'].includes(view)||['q','proxy'].includes(e.target.id)||/^f-/.test(e.target.id))return;
  const d=e.clipboardData,txt=d.getData('text/plain'),f=[...d.files].filter(isMedia);
  if(f.length&&!/\n/.test(txt)){e.preventDefault();bring(f);return}
  if(/^\s*https?:\/\/\S+\s*$/.test(txt)){e.preventDefault();fromLink(txt.trim());return}
@@ -764,7 +891,7 @@ document.addEventListener('paste',e=>{
  if(!$('raw').hidden&&$('raw').value.trim())return;zone(false);$('raw').value=txt;read()});
 $('zone').oninput=()=>{const t=$('zone').innerText;if(!t.trim())return;zone(false);const a=$('raw');a.value=t;a.focus();a.setSelectionRange(t.length,t.length);read()};
 let dg=0;addEventListener('dragenter',()=>{dg++;$('edit').classList.add('drag')});addEventListener('dragleave',()=>{if(--dg<1){dg=0;$('edit').classList.remove('drag')}});addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{dg=0;$('edit').classList.remove('drag');if(e.dataTransfer.files.length){e.preventDefault();if(view!=='song')bring(e.dataTransfer.files)}});
+addEventListener('drop',e=>{dg=0;$('edit').classList.remove('drag');if(e.dataTransfer.files.length){e.preventDefault();if(!['song','segv','mix'].includes(view))bring(e.dataTransfer.files)}});
 
 /* menus */
 document.querySelectorAll('dialog').forEach(d=>{d.onclick=e=>{if(e.target===d||e.target.classList.contains('close'))d.close()}});
@@ -779,13 +906,13 @@ $('o-simp').onclick=()=>{$('ds').close();setOpt({simp:!cur.simp})};
 $('o-acc').onclick=()=>setOpt({acc:{'':'flat',flat:'sharp',sharp:''}[cur.acc||'']});
 async function makePdf(t){
  if(!window.jspdf)await script('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
- const d=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),M=44,B=792-M,cw=5.4,lh=12,fit=Math.floor((612-2*M)/cw),p=TabParser.parse(t.raw),tr=t.tr||0;p.K=keyOf(t,p);let y=M+14;
+ const d=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),M=44,B=792-M,cw=5.4,lh=12,fit=Math.floor((612-2*M)/cw),p=TabParser.parse(t.raw),tr=t.tr||0;p.K=keyOf(t,p);const heads=sections(p).length>0;let y=M+14;
  const need=h=>{if(y+h>B){d.addPage();y=M+10}},font=(b,z=9,f='courier')=>{d.setFont(f,b?'bold':'normal');d.setFontSize(z)},line=(s,b)=>{need(lh);font(b);d.setTextColor(b?170:20,b?40:20,b?25:20);d.text(s,M,y);y+=lh};
  d.setTextColor(20);font(1,18,'helvetica');for(const x of d.splitTextToSize(t.title||'Untitled',612-2*M)){d.text(x,M,y);y+=21}
  font(0,11,'helvetica');const sub=[t.artist,t.album,t.tuning,t.capo?'Capo '+t.capo:'',keyLine(p.K)].filter(Boolean).join('  |  ');if(sub){const q=d.splitTextToSize(sub,612-2*M);d.text(q,M,y);y+=9+13*q.length}
  p.blocks.forEach(b=>{
   if(b.k==='gap'){y+=7;return}
-  if(b.k==='sec'){y+=8;need(70);font(1,12,'helvetica');d.setTextColor(23,96,143);d.text(b.t,M,y);y+=16;return}
+  if(b.k==='sec'){if(!heads)return;y+=8;need(70);font(1,12,'helvetica');d.setTextColor(23,96,143);d.text(b.t,M,y);y+=16;return}
   if(b.k==='chords'){for(const x of TabParser.wrapPair([TabParser.shift(b.t,tr,t)],fit))line(x[0],1);return}
   if(b.k==='pair'){for(const x of TabParser.wrapPair([TabParser.shift(b.c,tr,t),b.l],fit)){need(2*lh);if(x[0].trim())line(x[0],1);line(x[1])}y+=2;return}
   if(b.k!=='tab'){font(0);for(const x of d.splitTextToSize(b.t,612-2*M))line(x);return}
