@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
+<meta name="build" content="202612161910">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -233,7 +234,9 @@ function tabLine(l){
 function oddLine(l){const m=/^(\s*)([^\s|\-]{1,2})\s*(\|.*)$/.exec(l);if(!m)return null;const t=tabLine(m[1]+'E'+l.slice(m[1].length+m[2].length));return t&&{...t,n:'?',at:l.length-m[3].length}}
 function isChords(l){
  const t=l.replace(/[|,]/g,' ').trim().split(/\s+/).filter(Boolean);
- return t.some(x=>CH.test(x))&&t.every(x=>CH.test(x)||FILL.test(x));
+ const n=t.filter(x=>CH.test(x)).length;if(n&&t.every(x=>CH.test(x)||FILL.test(x)))return true;
+ /* a row with bar lines that is mostly chords is still a chord row, whatever else is in it */
+ return n>1&&n>=t.length*.6&&(l.match(/\|/g)||[]).length>1;
 }
 const annot=l=>/P\.?M\.?|let ring|w\/|N\.?H\.?|^\s*[\d\s&+ea.|,:x()~^vVud*\-]+$/i.test(l)||/^\s{2,}\S/.test(l)&&l.trim().length<90||/\S\s{3,}\S/.test(l);
 function repair(rows){
@@ -568,7 +571,7 @@ const draw=()=>{if(view==='lib')drawLib();else if(view==='song'&&cur){const n=ta
 function go(v){view=v;for(const x of['lib','edit','song','segv','mix','duo'])$(x).hidden=x!==v;stop();hideCard();if(v==='lib')drawLib()}
 
 /* toast */
-let tt;function toast(msg,undo){const t=$('toast'),b=t.querySelector('button');t.querySelector('span').textContent=msg;b.hidden=!undo;t.style.paddingRight=undo?'6px':'16px';b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500)}
+let tt;function toast(msg,undo,label='Undo',ms=0){const t=$('toast'),b=t.querySelector('button');t.querySelector('span').textContent=msg;b.hidden=!undo;b.textContent=label;t.style.paddingRight=undo?'6px':'16px';b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||(undo?8000:3500))}
 const fail=()=>toast('That didn’t save. Try again in a moment.');
 
 /* library */
@@ -1154,6 +1157,10 @@ $('imp').onclick=()=>{$('dl').close();$('file').click()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  let a;try{const j=JSON.parse(await f.text());a=(Array.isArray(j)?j:j.tabs).filter(t=>t&&typeof t.raw==='string')}catch{return toast('That file isn’t a tab backup.')}
  let n=0;try{for(const t of a){const id=/^[\w-]{1,60}$/.test(t.id)?t.id:'t'+Date.now().toString(36)+n;await S.put({...t,id,tags:Array.isArray(t.tags)?t.tags.map(String):[]});n++}toast(`Restored ${n} tab${n===1?'':'s'}`)}catch{toast(`Restored ${n} of ${a.length}. Try again for the rest.`)}};
+/* on GitHub Pages the browser can keep an old copy for a while: look for a newer one and offer it */
+if(site){let seen=0;const build=h=>+(/<meta name="build" content="(\d+)">/.exec(h)||[])[1]||0,mine=+document.querySelector('meta[name=build]').content;
+ const look=async()=>{if(Date.now()-seen<60000)return;seen=Date.now();try{const q=await fetch(location.pathname,{cache:'reload'});if(q.ok&&build(await q.text())>mine)toast('A new version is ready',()=>location.reload(),'Reload',60000)}catch{}};
+ look();document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})}
 boot();incoming();
 }
 </script>
