@@ -104,7 +104,9 @@ input,textarea{width:100%;background:var(--field);border:1px solid var(--line);b
 <style>
 #song .in{max-width:1800px}#edit .in{max-width:1200px}
 @media(min-width:900px){#song .in,#edit .in{padding-inline:32px}}
-#info{color:var(--dim);padding-top:10px;overflow-wrap:anywhere}
+#info{color:var(--dim);padding-top:10px;overflow-wrap:anywhere;text-align:center;text-wrap:balance}
+/* as wide as its longest line, then centered: every line keeps the same left edge */
+#sheet{width:fit-content;max-width:100%;margin-inline:auto}#sheet .tx{max-width:80ch}
 .fn{display:flex;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden}.fn button{border-radius:0;font-weight:500;font-size:14px;color:var(--dim)}.fn button[aria-pressed=true]{background:var(--blue);color:#fff}
 #secs button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .rows{position:relative;width:max-content}.rows>i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--str)}.ov .s i{background:none}
@@ -189,7 +191,7 @@ select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(
 <dialog id="dk" aria-label="Link loading"><label for="proxy" style="display:block;padding:6px 10px">Proxy address</label><input id="proxy" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"><p style="margin:8px 10px;font-size:14px;color:var(--dim)">Ultimate Guitar links are fetched through this service, which sees the links you load.</p><button id="preset">Use the default</button><button class="close">Done</button></dialog>
 <style>
 .ch{cursor:pointer;border-radius:3px}.ch:hover,.ch.on{background:light-dark(#f7dcd7,#4a2722)}
-#cs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px}@media(min-width:700px){#cs{flex-wrap:wrap;overflow:visible}}
+#cs{display:flex;justify-content:safe center;gap:6px;overflow-x:auto;padding:10px 0 4px}@media(min-width:700px){#cs{flex-wrap:wrap;overflow:visible}}
 #cs button{flex:none;width:88px;padding:6px 4px 4px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--red)}#cs svg{display:block;width:74px;margin:2px auto 0;color:var(--ink)}#cs button.on{background:var(--field)}
 #card{position:fixed;z-index:8;width:190px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0005;padding:10px 12px;text-align:center;font-size:14px}
 #card b{display:block;font-size:18px}#card svg{display:block;width:150px;margin:4px auto 2px}#card small{color:var(--dim);font-size:13px;display:block}
@@ -642,7 +644,7 @@ const keyLine=k=>k?(k.guess?k.label:'Key of '+k.label)+(k.sounds?' (sounds in '+
 function openSong(id){cur=tabs.find(t=>t.id===id);if(!cur)return;original=false;solo=-1;at=0;hold=null;$('jump').scrollLeft=0;go('song');$('scroll').scrollTop=0;drawSong()}
 function drawSong(){
  hideCard();
- const t=cur;parsed=TabParser.parse(t.raw||'');const el=$('sheet'),fit=fitCols(el,pref.fs);lastW=el.clientWidth;
+ const t=cur;parsed=TabParser.parse(t.raw||'');const el=$('sheet');el.style.width='100%';const fit=fitCols(el,pref.fs);lastW=el.clientWidth;el.style.width='';
  $('st').textContent=t.title||'Untitled';parsed.K=keyOf(t,parsed);
  $('info').textContent=[t.artist,t.album,t.tuning&&t.tuning+(/standard|tuning/i.test(t.tuning)?' tuning':''),t.capo?'Capo '+t.capo:'',keyLine(parsed.K)].filter(Boolean).join(' · ');
  const U=units(parsed),secs=sections(parsed);secU=secs.map(x=>x.u);
@@ -679,7 +681,7 @@ function step(now){const s=$('scroll'),dt=Math.min(.1,(now-lastT)/1000);lastT=no
 $('play').onclick=()=>{if(raf)return stop();pos=$('scroll').scrollTop;lastT=performance.now();raf=requestAnimationFrame(step);$('play').setAttribute('aria-pressed','true');$('play').textContent='Stop';try{navigator.wakeLock?.request('screen').then(l=>raf?lock=l:l.release()).catch(()=>{})}catch{}};
 const speed=d=>{pref.speed=Math.min(90,Math.max(4,Math.round(pref.speed*(d>0?1.25:.8))));savePref();toast('Scroll speed '+pref.speed)};$('sd').onclick=()=>speed(-1);$('su').onclick=()=>speed(1);
 $('back').onclick=()=>go('lib');
-const ro=new ResizeObserver(()=>{if(view==='song'&&$('sheet').clientWidth!==lastW)drawSong()});ro.observe($('scroll'));
+const ro=new ResizeObserver(()=>{if(view==='song'&&$('sheet').parentElement.clientWidth-parseFloat(getComputedStyle($('sheet').parentElement).paddingLeft)*2!==lastW)drawSong()});ro.observe($('scroll'));
 document.fonts?.ready.then(()=>{if(view==='song')drawSong()});
 
 /* the row of diagrams at the top: shapes the tab spells out first, then any other chords in view */
