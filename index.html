@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612162143">
+<meta name="build" content="202612162330">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -635,8 +635,52 @@ async function boot(){
    ()=>{clearTimeout(timer);$('status').hidden=false;$('status').textContent='Your library couldn’t be loaded. Close and reopen to try again.'});
  }catch{clearTimeout(timer);$('status').textContent='Your library couldn’t be reached. Sign in or reopen to try again.'}
 }
-const draw=()=>{if(view==='lib')drawLib();else if(view==='song'&&cur){const n=tabs.find(t=>t.id===cur.id);if(n){const ch=JSON.stringify(n)!==JSON.stringify(cur);cur=n;if(ch)drawSong()}}};
-function go(v){view=v;for(const x of['lib','edit','song','segv','mix','duo'])$(x).hidden=x!==v;stop();hideCard();if(v==='lib')drawLib()}
+let libTop=0,touchedWork=false;
+/* where you are: the address names the song, so refresh, Back and bookmarks work; this tab also remembers section, scroll and unsaved typing */
+const Here=(()=>{
+ let timer=0,leaving=false,queued=null,want=null,started=false;
+ const get=()=>{try{return JSON.parse(sessionStorage.getItem('tab-here'))||{}}catch{return{}}},hash=()=>{try{return decodeURIComponent(location.hash.slice(1))}catch{return''}};
+ function save(){if(!started||want)return;
+  const o={view,q:$('q').value,star,libTop:view==='lib'?$('lib').querySelector('.body').scrollTop:libTop};
+  if(cur&&view!=='lib')Object.assign(o,{id:cur.id,solo,at,original,top:$('song').hidden?0:$('scroll').scrollTop});
+  if(view==='edit'&&!SECRET.test($('raw').value))o.work={id:editing?editing.id:null,raw:$('raw').value,f:Object.fromEntries(F.map(k=>[k,$('f-'+k).value])),t:[...touched]};
+  try{sessionStorage.setItem('tab-here',JSON.stringify(o))}catch{}}
+ const soon=()=>{clearTimeout(timer);timer=setTimeout(save,250)};
+ const put=(h,push)=>{try{history[push?'pushState':'replaceState'](push?{deep:1}:history.state,'',h||location.pathname+location.search)}catch{}};
+ /* name a screen in the address: a new step from the library, the same step from anywhere else */
+ function nav(h){if(leaving){queued=h;return}if(hash()===h)return;put('#'+h,!hash())}
+ function lib(){go('lib');if(!hash()||leaving)return;if(history.state?.deep){leaving=true;history.back();setTimeout(settle,400)}else put('',false)}
+ function settle(){if(!leaving)return;leaving=false;if(hash()&&view==='lib')put('',false);if(queued!==null){const h=queued;queued=null;nav(h)}}
+ function fillWork(w){if(!w||!w.raw)return;zone(false);$('raw').value=w.raw;(w.t||[]).forEach(k=>touched.add(k));F.forEach(k=>$('f-'+k).value=w.f?.[k]||'');read()}
+ /* open what the address asks for; false while that song hasn't arrived yet */
+ function route(){const h=hash();if(h.startsWith('tab='))return true;
+  if(h==='add'){if(view!=='edit')openEdit(null);return true}
+  if(!h.startsWith('song-')){if(view!=='lib')go('lib');return true}
+  const id=h.slice(5);if(view!=='lib'&&view!=='edit'&&cur?.id===id)return true;if(!tabs.some(t=>t.id===id))return false;openSong(id);return true}
+ function restore(){
+  const o=want;if(!o||!ready)return;if(hash().startsWith('song-')&&!route()){if(!o.late){o.late=true;setTimeout(()=>{if(want===o){want=null;put('',false);save()}},12000)}return}
+  want=null;const id=hash().slice(5);
+  if(view==='lib'){if(hash()==='add')route()}
+  if(view==='song'&&o.id===id){
+   original=!!o.original;solo=typeof o.solo==='number'?o.solo:-1;at=o.at||0;drawSong();const s=$('scroll'),top=o.top||0;s.scrollTop=top;hold=s.scrollTop;mark();
+   document.fonts?.ready.then(()=>requestAnimationFrame(()=>{if(view==='song'&&cur?.id===id&&Math.abs(s.scrollTop-hold)<2){s.scrollTop=top;hold=s.scrollTop;mark()}}));
+   if(o.work?.id===id){openEdit(cur);fillWork(o.work)}}
+  else if(view==='edit'&&o.work&&!o.work.id)fillWork(o.work);
+  save()}
+ function start(){
+  const o=get();started=true;if(hash().startsWith('tab='))return;
+  if(o.q)$('q').value=o.q;star=!!o.star;libTop=o.libTop||0;want=o;if(ready&&view==='lib'){drawLib();$('lib').querySelector('.body').scrollTop=libTop}restore()}
+ addEventListener('popstate',()=>{if(leaving)return settle();want=null;
+  if(view==='edit'&&editing||['segv','mix','duo'].includes(view)){/* Back from an editing screen goes to its song, like Cancel */const id=cur.id;editing=null;put('#song-'+id,!hash());return openSong(id)}
+  if(!route()){put('',false);go('lib')}});
+ addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+ document.addEventListener('scroll',soon,{capture:true,passive:true});document.addEventListener('input',soon,true);document.addEventListener('click',soon,true);
+ for(const x of['segv','mix','duo'])for(const e of['click','input'])$(x).addEventListener(e,()=>touchedWork=true);
+ addEventListener('beforeunload',e=>{save();if(touchedWork&&['segv','mix','duo'].includes(view))e.preventDefault()});
+ return{soon,nav,lib,start,restore,drop(){want=null}};
+})();
+const draw=()=>{if(view==='lib')drawLib();else if(view==='song'&&cur){const n=tabs.find(t=>t.id===cur.id);if(n){const ch=JSON.stringify(n)!==JSON.stringify(cur);cur=n;if(ch)drawSong()}}Here.restore()};
+function go(v){const lb=$('lib').querySelector('.body');if(view==='lib'&&v!=='lib')libTop=lb.scrollTop;view=v;touchedWork=false;for(const x of['lib','edit','song','segv','mix','duo'])$(x).hidden=x!==v;stop();hideCard();if(v==='lib'){drawLib();lb.scrollTop=libTop}Here.soon()}
 
 /* toast */
 let tt;function toast(msg,undo,label='Undo',ms=0){const t=$('toast'),b=t.querySelector('button');t.querySelector('span').textContent=msg;b.hidden=!undo;b.textContent=label;t.style.paddingRight=undo?'6px':'16px';b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||(undo?8000:3500))}
@@ -662,7 +706,7 @@ function drawLib(){
 }
 $('q').oninput=drawLib;
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('star'in b.dataset)star=!star;else{pref.by=b.dataset.by;savePref()}drawLib()};
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;Here.drop();
  if(b.dataset.fav){const t=tabs.find(x=>x.id===b.dataset.fav);S.put({...t,fav:!t.fav}).catch(fail)}
  else openSong(b.dataset.open)};
 
@@ -712,7 +756,7 @@ function units(p){const hs=p.blocks.some(b=>b.k==='sec');let u=0,any=false;retur
 /* song */
 let parsed=null,lastW=0,solo=-1,secU=[],at=0,hold=null;
 const keyLine=k=>k?(k.guess?k.label:'Key of '+k.label)+(k.sounds?' (sounds in '+k.sounds+')':''):'';
-function openSong(id){cur=tabs.find(t=>t.id===id);if(!cur)return;original=false;solo=-1;at=0;hold=null;$('jump').scrollLeft=0;go('song');$('scroll').scrollTop=0;drawSong()}
+function openSong(id){cur=tabs.find(t=>t.id===id);if(!cur)return;original=false;solo=-1;at=0;hold=null;$('jump').scrollLeft=0;go('song');$('scroll').scrollTop=0;drawSong();Here.nav('song-'+id)}
 function drawSong(){
  hideCard();
  const t=cur;parsed=TabParser.parse(t.raw||'');const el=$('sheet');el.style.width='100%';const fit=fitCols(el,pref.fs);lastW=el.clientWidth;el.style.width='';
@@ -751,7 +795,7 @@ function stop(){if(raf)cancelAnimationFrame(raf);raf=0;$('play').setAttribute('a
 function step(now){const s=$('scroll'),dt=Math.min(.1,(now-lastT)/1000);lastT=now;if(Math.abs(s.scrollTop-pos)>3)pos=s.scrollTop;pos+=pref.speed*dt;s.scrollTop=pos;if(s.scrollTop+s.clientHeight>=s.scrollHeight-1){stop();return}raf=requestAnimationFrame(step)}
 $('play').onclick=()=>{if(raf)return stop();pos=$('scroll').scrollTop;lastT=performance.now();raf=requestAnimationFrame(step);$('play').setAttribute('aria-pressed','true');$('play').textContent='Stop';try{navigator.wakeLock?.request('screen').then(l=>raf?lock=l:l.release()).catch(()=>{})}catch{}};
 const speed=d=>{pref.speed=Math.min(90,Math.max(4,Math.round(pref.speed*(d>0?1.25:.8))));savePref();toast('Scroll speed '+pref.speed)};$('sd').onclick=()=>speed(-1);$('su').onclick=()=>speed(1);
-$('back').onclick=()=>go('lib');
+$('back').onclick=()=>Here.lib();
 const ro=new ResizeObserver(()=>{if(view==='song'&&$('sheet').parentElement.clientWidth-parseFloat(getComputedStyle($('sheet').parentElement).paddingLeft)*2!==lastW)drawSong()});ro.observe($('scroll'));
 document.fonts?.ready.then(()=>{if(view==='song')drawSong()});
 
@@ -964,7 +1008,7 @@ $('mgo').onclick=async()=>{
 const F=['title','artist','album','tags','tuning','key','capo'],touched=new Set();let dt,pv=null;
 function openEdit(t){editing=t;touched.clear();go('edit');$('eh').textContent=t?'Edit tab':'';const d=t?null:ls.get('tab-draft',null);
  $('raw').value=t?t.raw:d||'';F.forEach(k=>$('f-'+k).value=t?(k==='tags'?(t.tags||[]).join(', '):t[k]||''):'');if(t)F.forEach(k=>touched.add(k));
- $('artists').innerHTML=[...new Set(tabs.map(x=>x.artist).filter(Boolean))].map(a=>`<option value="${esc(a)}">`).join('');clearSrc();zone(!t&&!d);read();if(!t&&!d)$('zone').focus()}
+ $('artists').innerHTML=[...new Set(tabs.map(x=>x.artist).filter(Boolean))].map(a=>`<option value="${esc(a)}">`).join('');clearSrc();zone(!t&&!d);read();if(!t){Here.nav('add');if(!d)$('zone').focus()}}
 const zone=on=>{$('zone').hidden=!on;$('raw').hidden=on;$('zone').textContent=''};
 function read(){
  const v=$('raw').value,has=!!v.trim();$('raw').classList.toggle('has',has);$('meta').hidden=!has;$('sample').hidden=has;$('save').disabled=!has||!!job;$('pick').textContent=has?'Add another page':'Choose photo or PDF';
@@ -981,7 +1025,7 @@ $('raw').oninput=()=>{$('err').hidden=true;clearTimeout(dt);dt=setTimeout(read,1
 F.forEach(k=>$('f-'+k).oninput=()=>touched.add(k));
 $('swap').onclick=()=>{const a=$('f-title'),b=$('f-artist');[a.value,b.value]=[b.value,a.value];touched.add('title').add('artist')};
 $('add').onclick=$('first').onclick=()=>openEdit(null);
-$('cancel').onclick=()=>{clearTimeout(dt);job?.abort();job=null;if(editing){const id=editing.id;editing=null;openSong(id)}else{ls.set('tab-draft','');go('lib')}};
+$('cancel').onclick=()=>{clearTimeout(dt);job?.abort();job=null;if(editing){const id=editing.id;editing=null;openSong(id)}else{ls.set('tab-draft','');Here.lib()}};
 $('save').onclick=async()=>{
  clearTimeout(dt);read();const v=k=>$('f-'+k).value.trim(),o=editing||{id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),added:Date.now(),fav:false,tr:0};
  const t={...o,title:v('title')||'Untitled',artist:v('artist'),album:v('album'),tags:[...new Set(v('tags').split(',').map(x=>x.trim()).filter(Boolean))],tuning:v('tuning'),key:v('key'),capo:(/\d+/.exec(v('capo'))||[''])[0],raw:$('raw').value,kind:pv.kind};
@@ -1230,7 +1274,7 @@ const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m),()=>toast('
 $('o-copy').onclick=()=>{$('ds').close();copy(cur.raw,'Copied')};
 $('o-del').onclick=()=>{$('ds').close();$('d-q').textContent='Delete “'+(cur.title||'Untitled')+'”?';$('dc').showModal()};
 $('d-no').onclick=()=>$('dc').close();
-$('d-yes').onclick=async()=>{$('dc').close();const t=cur;try{await S.del(t.id);tabs=tabs.filter(x=>x.id!==t.id);go('lib');toast('Deleted '+t.title,()=>S.put(t).catch(fail))}catch{toast('That didn’t delete. Try again in a moment.')}};
+$('d-yes').onclick=async()=>{$('dc').close();const t=cur;try{await S.del(t.id);tabs=tabs.filter(x=>x.id!==t.id);Here.lib();toast('Deleted '+t.title,()=>S.put(t).catch(fail))}catch{toast('That didn’t delete. Try again in a moment.')}};
 const dump=()=>JSON.stringify({app:'guitar-tabs',tabs},null,1);
 $('cpy').onclick=()=>{$('dl').close();copy(dump(),'Backup copied')};
 $('exp').onclick=async()=>{$('dl').close();const d=new Date(),fn=`guitar-tabs-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -1244,7 +1288,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 if(site){let seen=0;const build=h=>+(/<meta name="build" content="(\d+)">/.exec(h)||[])[1]||0,mine=+document.querySelector('meta[name=build]').content;
  const look=async()=>{if(Date.now()-seen<60000)return;seen=Date.now();try{const q=await fetch(location.pathname,{cache:'reload'});if(q.ok&&build(await q.text())>mine)toast('A new version is ready',()=>location.reload(),'Reload',60000)}catch{}};
  look();document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})}
-boot();incoming();
+boot();Here.start();incoming();
 }
 </script>
 </body></html>
