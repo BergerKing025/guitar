@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612162142">
+<meta name="build" content="202612162143">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -202,7 +202,7 @@ select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(
 <style>
 .ch{cursor:pointer;border-radius:3px}.ch:hover,.ch.on{background:light-dark(#f7dcd7,#4a2722)}
 #cs{display:flex;justify-content:safe center;gap:10px 4px;overflow-x:auto;padding:10px 0 4px}@media(min-width:700px){#cs{flex-wrap:wrap;overflow:visible}}
-#cs button{flex:none;width:122px;padding:6px 2px;font:700 17px/1.3 var(--mono);color:var(--ink)}#cs svg{display:block;width:118px;margin:2px auto 0}#cs svg text,#card svg text{font-family:var(--mono)}#cs button.on{background:var(--field)}
+#cs button{flex:none;width:122px;padding:6px 2px;font:700 17px/1.3 var(--mono);color:var(--ink)}#cs svg{display:block;width:118px;margin:2px auto 0}#cs svg text,#card svg text{font-family:var(--mono)}#cs button.on,#cs button:hover{background:var(--field)}
 #card{position:fixed;z-index:8;width:190px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0005;padding:10px 12px;text-align:center;font-size:14px}
 #card b{display:block;font:700 20px/1.3 var(--mono)}#card svg{display:block;width:164px;margin:4px auto 6px}#card small{color:var(--dim);font-size:13px;display:block}
 #dc p{margin:8px 10px 4px;font-size:18px;font-weight:600;overflow-wrap:anywhere}#dc span{display:block;margin:0 10px 10px;color:var(--dim);font-size:15px}#dc div{display:flex;gap:8px}#dc div button{text-align:center;font-weight:600;border:1px solid var(--line)}#dc #d-yes{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1b0a06)}
@@ -514,7 +514,8 @@ function defScan(L){
  }
  /* the heading over them goes too */
  const bare=l=>l.replace(/^\s*\[(.*)\]\s*$/,'$1');
- for(const n of[...lines]){let k=n-1;while(k>=0&&!L[k].trim())k--;if(k>=0&&!lines.has(k)&&SHEAD.test(bare(L[k])))lines.add(k)}
+ for(const n of[...lines]){let k=n-1;while(k>=0&&!L[k].trim())k--;if(k<0||lines.has(k))continue;const h=bare(L[k]),c=h.replace(/[\s:|(\[]*\bE[\s|,\-]*A[\s|,\-]*D[\s|,\-]*G[\s|,\-]*B[\s|,\-]*e\b[\s|)\]]*$/i,'');if(SHEAD.test(c)||c!==h&&!c.trim())lines.add(k);
+  if(c!==h&&!c.trim()){let q=k-1;while(q>=0&&!L[q].trim())q--;if(q>=0&&SHEAD.test(bare(L[q])))lines.add(q)}}
  return{defs,lines};
 }
 /* search the neck for playable shapes: slash chords, unusual tunings, other instruments */
