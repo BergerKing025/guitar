@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612161910">
+<meta name="build" content="202612161945">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -46,6 +46,8 @@ input,textarea{width:100%;background:var(--field);border:1px solid var(--line);b
 .star[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
 #empty{padding:36px 0;text-align:center}#empty p{margin:0 0 16px;font-size:20px;font-weight:600}
 #status{color:var(--dim);font-size:14px;margin:12px 0}
+#syncbar{display:flex;align-items:center;gap:8px;background:var(--field);border-radius:10px;padding:2px 4px 2px 14px;margin-top:8px;font-size:15px}#syncbar span{flex:1}#syncbar button{flex:none}
+#dg{width:min(440px,94vw)}#dg h3{margin:6px 10px 4px;font-size:18px}#dg p{margin:8px 10px;font-size:15px}#dg ol{margin:8px 0;padding:0 10px 0 30px;font-size:15px}#dg li{margin:6px 0}#dg a{color:var(--link)}#dg input{margin:6px 10px;width:calc(100% - 20px)}#g-go{width:calc(100% - 20px)!important;margin:6px 10px;text-align:center!important}
 </style>
 <section class="view" id="lib">
  <div class="bar"><div class="in"><h1>Tabs</h1>
@@ -55,6 +57,7 @@ input,textarea{width:100%;background:var(--field);border:1px solid var(--line);b
  <div class="body"><div class="in">
   <div class="find" id="find"><input id="q" type="search" placeholder="Search songs, artists, tags" aria-label="Search tabs" autocomplete="off"></div>
   <div class="seg" id="seg"></div>
+  <div id="syncbar" hidden><span></span><button class="txt"></button></div>
   <p id="status" role="status">Loading your tabs…</p>
   <div id="empty" hidden><p>Paste your first tab</p><button class="solid" id="first">Add a tab</button></div>
   <div id="list"></div><br>
@@ -182,13 +185,19 @@ select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(
  <div class="bar"><div class="in"><button id="uback">Cancel</button><h2>Chords over a solo</h2><button class="solid" id="ugo">Save</button></div></div>
  <div class="body"><div class="in" id="dbody"></div></div>
 </section>
-<dialog id="dl" aria-label="Library options"><button id="exp">Download backup</button><button id="cpy">Copy backup as text</button><button id="imp">Restore from backup</button><button id="o-mark">Set up “Save to Tabs” button</button><button id="o-link">Link loading</button><button class="close">Close</button><input type="file" id="file" accept=".json,application/json,.txt" hidden></dialog>
+<dialog id="dl" aria-label="Library options"><button id="exp">Download backup</button><button id="cpy">Copy backup as text</button><button id="imp">Restore from backup</button><button id="o-git">Save to GitHub</button><button id="o-mark">Set up “Save to Tabs” button</button><button id="o-link">Link loading</button><button class="close">Close</button><input type="file" id="file" accept=".json,application/json,.txt" hidden></dialog>
 <dialog id="ds" aria-label="Tab options"><button id="o-edit">Edit</button><button id="o-seg">Edit sections</button><button id="o-duo">Put chords over a solo</button><button id="o-mix">Combine with another tab</button><button id="o-simp"></button><button id="o-acc"></button><button id="o-cs"></button><button id="o-pdf">Save as PDF</button><button id="o-raw">Show original text</button><button id="o-copy">Copy original text</button><button id="o-del" class="del">Delete tab</button><button class="close">Close</button></dialog>
 <style>#db p,#db li{font-size:15px}#db p{margin:8px 10px}#db ol{margin:0;padding:0 10px 0 30px}#db li{margin:4px 0}#db h3{font-size:16px;margin:14px 10px 4px}#mark{display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 10px;border-radius:8px;text-decoration:none}</style>
 <dialog id="db" aria-label="Save to Tabs button"><p>A bookmark that sends the tab you’re looking at to this app. If you select text first, it sends only that.</p>
 <h3>On a computer</h3><ol><li>Show your browser’s bookmarks or favorites bar.</li><li>Drag this button onto it:</li></ol><a id="mark" class="solid" href="#">Save to Tabs</a>
 <h3>On iPhone</h3><ol><li>Copy the code below.</li><li>In Safari, bookmark any page and name it Save to Tabs.</li><li>Edit that bookmark and paste the code over its address.</li></ol><button id="mcopy" class="txt">Copy the code</button>
 <p>Then open a tab’s page and choose the bookmark.</p><button class="close">Done</button></dialog>
+<dialog id="dg" aria-labelledby="g-h"><h3 id="g-h">Save to GitHub</h3><p id="g-state" role="status"></p>
+<div id="g-setup"><p>Tabs are kept in your <b id="g-repo"></b> repo, and every device that opens this app shows them. <b>That repo is public, so anyone can see them.</b></p>
+<ol><li>Open <a id="g-link" target="_blank" rel="noopener">GitHub’s new token page</a>.</li><li>Under Repository access, choose <b>Only select repositories</b> and pick <b class="g-name"></b>.</li><li>Under Permissions, set <b>Contents</b> to <b>Read and write</b>.</li><li>Generate the token and paste it here.</li></ol>
+<form id="g-form"><input id="g-token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token"><button class="solid" id="g-go">Connect</button></form>
+<p style="color:var(--dim)">The token stays in this browser. Anyone who has it can change this app’s repo, so don’t share it. You only need it on devices where you add or edit tabs.</p></div>
+<button id="g-off" hidden>Disconnect this browser</button><button class="close">Close</button></dialog>
 <dialog id="dk" aria-label="Link loading"><label for="proxy" style="display:block;padding:6px 10px">Proxy address</label><input id="proxy" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"><p style="margin:8px 10px;font-size:14px;color:var(--dim)">Ultimate Guitar links are fetched through this service, which sees the links you load.</p><button id="preset">Use the default</button><button class="close">Done</button></dialog>
 <style>
 .ch{cursor:pointer;border-radius:3px}.ch:hover,.ch.on{background:light-dark(#f7dcd7,#4a2722)}
@@ -551,14 +560,54 @@ let tabs=[],ready=false,cur=null,editing=null,view='lib',coll=null,dls=null,host
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>';
 $('strings').innerHTML=[1,1,1.5,2,2.5,3].map((h,i)=>`<i style="top:${3+i*5.2}px;height:${h}px"></i>`).join('')+[12,30,47,63,78,92].map(x=>`<u style="left:${x}%"></u>`).join('');
 
-/* storage */
+/* storage. On GitHub Pages every tab is kept in this browser and, once connected, in tabs.json on the "tabs" branch of the site's own repo.
+   That branch is separate from the site, so saving a tab doesn't rebuild the page. Newest edit of a tab wins; deletions are remembered */
+let gone=ls.get('tab-gone',{});const mine=()=>{gone=ls.get('tab-gone',{});return ls.get('tab-library',[])},modOf=t=>t.mod||t.added||0;
+const Sync=(()=>{
+ const own=/^([\w-]+)\.github\.io$/i.exec(location.hostname),repo=own&&(location.pathname.split('/')[1]||own[0]),api=own&&`https://api.github.com/repos/${own[1]}/${repo}`,BR='tabs',FILE='tabs.json';
+ const st={on:!!own&&local,repo:own&&own[1]+'/'+repo,err:'',busy:false,last:0};let timer=0,again=false,seen='',remote=null;
+ const token=()=>ls.get('tab-token','');
+ const call=async(path,o={})=>{const k=token();let q;try{q=await fetch(api+path,{cache:'no-store',...o,headers:{Accept:'application/vnd.github+json',...(k?{Authorization:'Bearer '+k}:{}),...o.headers}})}catch{throw{my:'GitHub can’t be reached right now. Your changes are safe in this browser and will be sent later.',soft:true}}
+  if(q.ok)return q;const left=q.headers.get('x-ratelimit-remaining');
+  if(q.status===401)throw{my:'GitHub didn’t accept the token. It may have expired.'};
+  if(q.status===403&&left==='0'||q.status===429)throw{my:'GitHub is limiting requests. It will try again later.',soft:true};
+  if(q.status===409||q.status===422)throw{clash:true};
+  if(q.status===403||q.status===404)throw{my:k?'The token can’t write to '+st.repo+'. Check that it covers that repo, with Contents set to Read and write.':'No saved tabs were found in the repo.'};
+  throw{my:'GitHub had a problem (error '+q.status+'). It will try again later.',soft:true}};
+ const read=async()=>{const l=await(await call('/contents/?ref='+BR)).json(),f=Array.isArray(l)&&l.find(x=>x.name===FILE);if(!f)return{sha:null,tabs:[],gone:{}};
+  if(f.sha!==seen){const j=JSON.parse(await(await call('/git/blobs/'+f.sha,{headers:{Accept:'application/vnd.github.raw+json'}})).text());if(!Array.isArray(j.tabs))throw{my:'The saved tabs file in the repo can’t be read, so nothing was changed.'};remote={tabs:j.tabs.filter(t=>t&&typeof t.raw==='string'&&/^[\w-]{1,60}$/.test(t.id)),gone:j.gone&&typeof j.gone==='object'?j.gone:{}};seen=f.sha}
+  return{sha:f.sha,...remote}};
+ const merge=(a,b)=>{const g={...a.gone};for(const[k,v]of Object.entries(b.gone))g[k]=Math.max(g[k]||0,+v||0);const m=new Map();for(const t of[...a.tabs,...b.tabs]){const o=m.get(t.id);if(!o||modOf(t)>modOf(o))m.set(t.id,t)}
+  for(const[k,v]of Object.entries(g)){const t=m.get(k);if(t&&modOf(t)>v)delete g[k];else m.delete(k)}return{tabs:[...m.values()].sort((x,y)=>x.id<y.id?-1:1),gone:g}};
+ const pack=x=>JSON.stringify({app:'guitar-tabs',tabs:x.tabs,gone:x.gone},null,1),same=(a,b)=>pack(merge(a,{tabs:[],gone:{}}))===pack(merge(b,{tabs:[],gone:{}}));
+ const keep=x=>{const now=merge({tabs:mine(),gone},x),ch=!same(now,{tabs,gone});gone=now.gone;tabs=now.tabs;ls.set('tab-gone',gone);const ok=ls.set('tab-library',tabs);if(ch&&ready)draw();return ok};
+ const b64=t=>{const u=new TextEncoder().encode(t);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(o)};
+ async function run(force){
+  if(!st.on)return;if(st.busy){again=true;return}st.busy=true;clearTimeout(timer);show();
+  try{for(let n=0;;n++){
+   const far=await read(),all=merge(far,{tabs:mine(),gone});keep(all);
+   if(token()&&(force||!same(all,far)||!far.sha)){
+    try{const q=await(await call('/contents/'+FILE,{method:'PUT',body:JSON.stringify({message:'Save tabs',branch:BR,content:b64(pack(all)+'\n'),...(far.sha?{sha:far.sha}:{})})})).json();seen=q.content.sha;remote=all}
+    catch(e){if(e.clash&&n<4){await new Promise(k=>setTimeout(k,400*(n+1)));continue}throw e.clash?{my:'Another device was saving at the same time. It will try again.',soft:true}:e}}
+   break}
+   st.err='';st.soft=false;st.last=Date.now()}
+  catch(e){st.err=e?.my||'The tabs couldn’t be synced.';st.soft=!!e?.soft;if(st.soft&&token())timer=setTimeout(run,60000)}
+  st.busy=false;show();if(again){again=false;return run()}return!st.err;
+ }
+ const waiting=()=>remote?!same({tabs,gone},remote):tabs.length>0;
+ function show(){
+  const b=$('syncbar');if(!b)return;const k=token(),m=!st.on?'':k?(st.err||''):(waiting()&&tabs.length?'Tabs you add here are saved only in this browser.':'');
+  b.hidden=!m;b.firstElementChild.textContent=m;b.lastElementChild.textContent=k?'Check':'Save to GitHub';
+  $('g-state').textContent=k?(st.busy?'Saving…':st.err||'Connected. Tabs save to '+st.repo+' on their own.'):'';$('g-off').hidden=!k;$('g-setup').hidden=!!k&&!st.err}
+ return{st,run,show,merge,token,soon(){if(!st.on)return;show();if(token()){clearTimeout(timer);timer=setTimeout(run,2000)}},flush(){if(st.on&&token()&&waiting())run()}};
+})();
 const S={
- async put(t){const{id,...d}=t;if(local){tabs=tabs.filter(x=>x.id!==id).concat(t);if(!ls.set('tab-library',tabs))throw Error('full');draw();return}
+ async put(t){const{id,...d}=t;if(local){const old=tabs;tabs=mine().filter(x=>x.id!==id).concat({...t,mod:Date.now()});if(gone[id]){delete gone[id];ls.set('tab-gone',gone)}if(!ls.set('tab-library',tabs)){tabs=old;throw Error('full')}draw();Sync.soon();return}
   if(!coll)throw Error('offline');await coll.doc(id).set(d)},
- async del(id){if(local){tabs=tabs.filter(x=>x.id!==id);ls.set('tab-library',tabs);draw();return}if(!coll)throw Error('offline');await coll.doc(id).delete()}
+ async del(id){if(local){tabs=mine().filter(x=>x.id!==id);gone[id]=Date.now();ls.set('tab-gone',gone);ls.set('tab-library',tabs);draw();Sync.soon();return}if(!coll)throw Error('offline');await coll.doc(id).delete()}
 };
 async function boot(){
- if(local){tabs=ls.get('tab-library',[]);ready=true;draw();return}
+ if(local){tabs=mine();ready=true;draw();if(Sync.st.on){Sync.show();Sync.run();let t0=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden)Sync.flush();else if(Date.now()-t0>20000){t0=Date.now();Sync.run()}});addEventListener('online',()=>Sync.run());addEventListener('storage',e=>{if(e.key==='tab-library'){tabs=mine();draw()}})}return}
  const timer=setTimeout(()=>{if(!ready)$('status').textContent='Still connecting to your library…'},10000);
  claude.use('downloads').then(d=>dls=d).catch(()=>{});
  try{const db=await claude.use('db');
@@ -1056,6 +1105,13 @@ async function fromLink(link){
  if(got){const a=$('raw'),had=a.value.trimEnd();zone(false);a.value=had?had+'\n\n'+got:got}
  read();if(warn)oops(warn);
 }
+const openGit=()=>{$('dl').close();$('g-repo').textContent=Sync.st.repo;document.querySelector('.g-name').textContent=Sync.st.repo.split('/')[1];$('g-link').href='https://github.com/settings/personal-access-tokens/new?name=Guitar+tabs&target_name='+encodeURIComponent(Sync.st.repo.split('/')[0])+'&contents=write';$('g-token').value='';Sync.show();$('dg').showModal()};
+$('o-git').onclick=openGit;$('syncbar').lastElementChild.onclick=openGit;
+$('g-form').onsubmit=async e=>{e.preventDefault();const k=$('g-token').value.trim();if(!/^(github_pat_|gh[a-z]_)\w{20,}$/.test(k)){$('g-state').textContent='That doesn’t look like a GitHub token.';return}
+ ls.set('tab-token',k);$('g-go').disabled=true;$('g-state').textContent='Connecting…';while(Sync.st.busy)await new Promise(r=>setTimeout(r,100));const ok=await Sync.run(true);$('g-go').disabled=false;$('g-token').value='';
+ if(ok){$('dg').close();toast('Connected. Your tabs are saved to GitHub.')}else if(!Sync.st.soft){const m=Sync.st.err;ls.set('tab-token','');Sync.show();$('g-state').textContent=m}};
+$('g-off').onclick=()=>{ls.set('tab-token','');Sync.st.err='';Sync.show();$('dg').close();toast('Disconnected. Tabs stay in this browser.')};
+
 /* bookmark button: runs on the tab's own page, then opens this app with the text after the # (never sent to a server) */
 function grab(app){
  let t=String(getSelection()).trim();const head=document.title;
@@ -1099,7 +1155,7 @@ addEventListener('drop',e=>{dg=0;$('edit').classList.remove('drag');if(e.dataTra
 
 /* menus */
 document.querySelectorAll('dialog').forEach(d=>{d.onclick=e=>{if(e.target===d||e.target.classList.contains('close'))d.close()}});
-$('more').onclick=()=>{$('o-link').hidden=!local;$('o-mark').hidden=!site;$('exp').hidden=!local&&!dls;$('dl').showModal()};
+$('more').onclick=()=>{$('o-link').hidden=!local;$('o-git').hidden=!Sync.st.on;$('o-git').textContent=Sync.token()?'GitHub saving is on':'Save to GitHub';$('o-mark').hidden=!site;$('exp').hidden=!local&&!dls;$('dl').showModal()};
 $('smore').onclick=()=>{stop();menu();$('o-raw').textContent=original?'Show rebuilt tab':'Show original text';$('ds').showModal()};
 $('o-edit').onclick=()=>{$('ds').close();openEdit(cur)};
 $('o-raw').onclick=()=>{$('ds').close();original=!original;drawSong()};
