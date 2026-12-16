@@ -159,7 +159,10 @@ dialog::backdrop{background:#0008}dialog button{display:block;width:100%;text-al
  <div class="body" id="gscroll"><div class="in"><div class="sheet" id="gsheet"></div></div></div>
 </section>
 <style>
-#mbody{padding-block:12px 24px}#mbody p{margin:4px 0 12px}
+#mbody,#dbody{padding-block:12px 24px}#duo .in{max-width:1100px}@media(min-width:900px){#duo .in{padding-inline:32px}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.two label{font-size:14px;color:var(--dim)}.two select{display:block;width:100%;color:var(--ink);margin-top:2px}
+.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-top:12px}.bars label{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;color:var(--dim);overflow:hidden}.bars input{font-weight:700;color:var(--red);margin:2px 0}.bars .sheet{padding:0;color:var(--ink)}.bars .sys{margin:6px 0 2px}
+#mbody p{margin:4px 0 12px}
 .pt{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}.pt.new{border-color:var(--blue);border-width:2px}
 .pt>.hdr{display:flex;align-items:center;gap:6px}.pt input[type=text]{flex:1;font-weight:600}.pt .hdr button svg{width:20px;height:20px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pt .hdr button{padding:0}.pt button:disabled{opacity:.3}
 .pt small{display:block;font-size:14px;color:var(--dim);margin-top:6px}.pt small.w{color:var(--red)}
@@ -172,14 +175,26 @@ select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(
  <div class="bar"><div class="in"><button id="mback">Cancel</button><h2 id="mtitle"></h2><button class="solid" id="mgo">Save</button></div></div>
  <div class="body" id="mscroll"><div class="in" id="mbody"></div></div>
 </section>
+<section class="view" id="duo" hidden>
+ <div class="bar"><div class="in"><button id="uback">Cancel</button><h2>Chords over a solo</h2><button class="solid" id="ugo">Save</button></div></div>
+ <div class="body"><div class="in" id="dbody"></div></div>
+</section>
 <dialog id="dl" aria-label="Library options"><button id="exp">Download backup</button><button id="cpy">Copy backup as text</button><button id="imp">Restore from backup</button><button id="o-mark">Set up “Save to Tabs” button</button><button id="o-link">Link loading</button><button class="close">Close</button><input type="file" id="file" accept=".json,application/json,.txt" hidden></dialog>
-<dialog id="ds" aria-label="Tab options"><button id="o-edit">Edit</button><button id="o-seg">Edit sections</button><button id="o-mix">Combine with another tab</button><button id="o-simp"></button><button id="o-acc"></button><button id="o-pdf">Save as PDF</button><button id="o-raw">Show original text</button><button id="o-copy">Copy original text</button><button id="o-del" class="del">Delete tab</button><button class="close">Close</button></dialog>
+<dialog id="ds" aria-label="Tab options"><button id="o-edit">Edit</button><button id="o-seg">Edit sections</button><button id="o-duo">Put chords over a solo</button><button id="o-mix">Combine with another tab</button><button id="o-simp"></button><button id="o-acc"></button><button id="o-pdf">Save as PDF</button><button id="o-raw">Show original text</button><button id="o-copy">Copy original text</button><button id="o-del" class="del">Delete tab</button><button class="close">Close</button></dialog>
 <style>#db p,#db li{font-size:15px}#db p{margin:8px 10px}#db ol{margin:0;padding:0 10px 0 30px}#db li{margin:4px 0}#db h3{font-size:16px;margin:14px 10px 4px}#mark{display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 10px;border-radius:8px;text-decoration:none}</style>
 <dialog id="db" aria-label="Save to Tabs button"><p>A bookmark that sends the tab you’re looking at to this app. If you select text first, it sends only that.</p>
 <h3>On a computer</h3><ol><li>Show your browser’s bookmarks or favorites bar.</li><li>Drag this button onto it:</li></ol><a id="mark" class="solid" href="#">Save to Tabs</a>
 <h3>On iPhone</h3><ol><li>Copy the code below.</li><li>In Safari, bookmark any page and name it Save to Tabs.</li><li>Edit that bookmark and paste the code over its address.</li></ol><button id="mcopy" class="txt">Copy the code</button>
 <p>Then open a tab’s page and choose the bookmark.</p><button class="close">Done</button></dialog>
 <dialog id="dk" aria-label="Link loading"><label for="proxy" style="display:block;padding:6px 10px">Proxy address</label><input id="proxy" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"><p style="margin:8px 10px;font-size:14px;color:var(--dim)">Ultimate Guitar links are fetched through this service, which sees the links you load.</p><button id="preset">Use the default</button><button class="close">Done</button></dialog>
+<style>
+.ch{cursor:pointer;border-radius:3px}.ch:hover,.ch.on{background:light-dark(#f7dcd7,#4a2722)}
+#card{position:fixed;z-index:8;width:190px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0005;padding:10px 12px;text-align:center;font-size:14px}
+#card b{display:block;font-size:18px}#card svg{display:block;width:150px;margin:4px auto 2px}#card small{color:var(--dim);font-size:13px;display:block}
+#dc p{margin:8px 10px 4px;font-size:18px;font-weight:600;overflow-wrap:anywhere}#dc span{display:block;margin:0 10px 10px;color:var(--dim);font-size:15px}#dc div{display:flex;gap:8px}#dc div button{text-align:center;font-weight:600;border:1px solid var(--line)}#dc #d-yes{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1b0a06)}
+</style>
+<div id="card" role="tooltip" hidden></div>
+<dialog id="dc" aria-labelledby="d-q"><p id="d-q"></p><span>You can undo this for a few seconds afterward.</span><div><button id="d-no" autofocus>Cancel</button><button id="d-yes">Delete</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 
 <script id="parser">
@@ -317,7 +332,7 @@ function parse(text,known=[]){
     const x=tabLine(L[j])||oddLine(L[j]);if(!x)break;x.li=j;run.push(x)}
    if(run.length>=3){
     const sys=split(run).map(g=>{const r=repair(g.map(x=>x.body));
-     return{k:'tab',ln:g[0].li,names:g.map(x=>x.n),rows:r.rows,fix:r.fix,tail:g.map(x=>x.tail).filter(Boolean).join(' '),above:[],below:[]}});
+     return{k:'tab',ln:g[0].li,first:g[0].li,at:run[0].at,names:g.map(x=>x.n),rows:r.rows,fix:r.fix,tail:g.map(x=>x.tail).filter(Boolean).join(' '),above:[],below:[]}});
     const at=t.at,cut=s=>s.slice(0,at).trim()?s:s.slice(at);
     for(let n=0;n<2;n++){const b=blocks[blocks.length-1];
      if(b&&(b.k==='chords'||b.k==='text'&&annot(b.t))){blocks.pop();sys[0].ln=b.ln;sys[0].above.unshift({t:cut(b.t),c:b.k==='chords'})}else break}
@@ -447,7 +462,50 @@ function findKey(blocks,tuning){
  all.sort((a,b)=>b.s-a.s);const a=all[0],rel=x=>x.min!==a.min&&x.pc===(a.min?(a.pc+3)%12:(a.pc+9)%12),R=all.find(rel),o=all.find(x=>x!==a&&!rel(x));
  return{pc:a.pc,min:a.min,alt:a.s-R.s<.2?{pc:R.pc,min:R.min}:null,sure:a.s-o.s>.14&&a.s>.75,gap:a.s-o.s,rgap:a.s-R.s,slide,shift:slide};
 }
-return{parse,findKey,readKey,keyName,keyFlat,notes,opens,shift,cuts,wrapPair,isChords,tabLine};
+/* chord shapes. q: semitones above the root; the first list must be present, the second may be left out */
+const Q={'':[[0,4],[7]],m:[[0,3],[7]],7:[[0,4,10],[7]],m7:[[0,3,10],[7]],maj7:[[0,4,11],[7]],mmaj7:[[0,3,11],[7]],5:[[0,7],[]],6:[[0,4,9],[7]],m6:[[0,3,9],[7]],69:[[0,4,9,2],[7]],sus2:[[0,2,7],[]],sus4:[[0,5,7],[]],'7sus4':[[0,5,10],[7]],'9sus4':[[0,5,10,2],[7]],dim:[[0,3,6],[]],dim7:[[0,3,6,9],[]],m7b5:[[0,3,6,10],[]],aug:[[0,4,8],[]],'7#5':[[0,4,8,10],[]],'7b5':[[0,4,6,10],[]],9:[[0,4,10,2],[7]],m9:[[0,3,10,2],[7]],maj9:[[0,4,11,2],[7]],add9:[[0,4,2],[7]],madd9:[[0,3,2],[7]],'7b9':[[0,4,10,1],[7]],'7#9':[[0,4,10,3],[7]],11:[[0,5,10,2],[7,4]],m11:[[0,3,10,5],[7,2]],13:[[0,4,10,9],[7,2]],m13:[[0,3,10,9],[7,2]],maj13:[[0,4,11,9],[7,2]],'maj7#11':[[0,4,11,6],[7]],'7#11':[[0,4,10,6],[7]]};
+const X=null,FE={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],7:[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,X,1,1,0,X],sus4:[0,2,2,2,0,0],'7sus4':[0,2,0,2,0,0],5:[0,2,2,X,X,X],6:[0,X,-1,1,0,X],m6:[0,X,-1,0,0,X],m7b5:[0,X,0,0,-1,X],dim7:[0,X,-1,0,-1,X],aug:[0,X,2,1,1,X],'7#5':[0,X,0,1,1,X],9:[0,2,0,1,0,2],m9:[0,2,0,0,0,2],maj9:[0,X,1,1,0,2],add9:[0,2,2,1,0,2],13:[0,X,0,1,2,X],m11:[0,X,0,0,-2,X]},
+ FA={'':[X,0,2,2,2,0],m:[X,0,2,2,1,0],7:[X,0,2,0,2,0],m7:[X,0,2,0,1,0],maj7:[X,0,2,1,2,0],sus2:[X,0,2,2,0,0],sus4:[X,0,2,2,3,0],'7sus4':[X,0,2,0,3,0],5:[X,0,2,2,X,X],6:[X,0,2,2,2,2],m6:[X,0,2,-1,1,X],m7b5:[X,0,1,0,1,X],dim7:[X,0,1,-1,1,X],aug:[X,0,3,2,2,X],9:[X,0,-1,0,0,X],m9:[X,0,-2,0,0,X],maj9:[X,0,-1,1,0,X],'7b9':[X,0,-1,0,-1,X],'7#9':[X,0,-1,0,1,X],'9sus4':[X,0,0,0,0,X],11:[X,0,0,0,0,X],69:[X,0,-1,-1,0,0],mmaj7:[X,0,2,1,1,0],'7b5':[X,0,1,0,2,X]};
+const OPEN={C:'x32010',D:'xx0232',E:'022100',G:'320003',A:'x02220',Am:'x02210',Em:'022000',Dm:'xx0231',C7:'x32310',D7:'xx0212',E7:'020100',G7:'320001',A7:'x02020',B7:'x21202',Am7:'x02010',Em7:'020000',Dm7:'xx0211',Cmaj7:'x32000',Dmaj7:'xx0222',Fmaj7:'xx3210',Gmaj7:'320002',Amaj7:'x02120',Emaj7:'021100',Cadd9:'x32030',Dsus2:'xx0230',Dsus4:'xx0233',Asus2:'x02200',Asus4:'x02230',Esus4:'022200',F:'133211',D6:'xx0202',Em9:'020002',Ddim7:'xx0101',Csus2:'x30013'};
+function chordParts(c){
+ const m=/^\(?([A-G][#b]?)([^\/]*?)(?:\/([A-G][#b]?))?\)?\*?$/.exec(c);if(!m)return null;let q=m[2].replace(/[()\s]/g,'');
+ q=q.replace(/^(?:maj|major|M)(?=7|9|13)/,'maj').replace(/^(?:maj|major|M)$/,'').replace(/^(?:min|minor)/,'m').replace(/^m(?:maj|M)7$/,'mmaj7').replace(/^°/,'dim').replace(/^ø7?$/,'m7b5').replace(/^\+7$/,'7#5').replace(/^\+$/,'aug').replace(/^aug7$|^7aug$|^7\+5?$/,'7#5').replace(/^sus$/,'sus4').replace(/^7sus$/,'7sus4').replace(/^9sus$/,'9sus4').replace(/^(?:add2|2)$/,'add9').replace(/^madd2$/,'madd9').replace(/^6\/?9$/,'69').replace(/^m7-5$/,'m7b5').replace(/^7-9$/,'7b9').replace(/^7\+9$/,'7#9').replace(/^m7add11$/,'m11');
+ if(/^6$/.test(q)&&/\/9/.test(c))q='69';
+ return{root:pc(m[1]),q,bass:m[3]?pc(m[3]):null};
+}
+/* shapes the tab itself spells out, like "Gm7 3x333x" or "Am7: x-0-2-0-1-0" */
+function chordDefs(text){const o={};for(const l of clean(text)){if(tabLine(l))continue;for(const m of l.matchAll(/(^|[\s(|*])([A-G][^\s:=|]{0,11})\s*[:=\-|]*\s*[(\[]?((?:[xX\d]{6})(?![\w\-])|[xX]?\d{0,2}(?:[ \-,][xX\d]{1,2}){5}(?![\w\-]))/g)){if(!CH.test(m[2]))continue;const a=/^[xX\d]{6}$/.test(m[3])?[...m[3]]:m[3].split(/[ \-,]/);if(a.length!==6||!a.every(x=>/^([xX]|\d{1,2})$/.test(x)))continue;const f=a.map(x=>/x/i.test(x)?null:+x),n=f.filter(x=>x);if(f.filter(x=>x!==null).length<2||n.length&&Math.max(...n)-Math.min(...n)>6)continue;(o[m[2]]??=[]).push(f)}}return o}
+/* search the neck for playable shapes: slash chords, unusual tunings, other instruments */
+function search(need,opt,bass,open){
+ const n=open.length,uke=n===4,all=new Set([...need,...opt,bass]),res=[],seen=new Set();
+ for(let p=1;p<=10;p++){
+  const ch=open.map(o=>{const a=[null];if(all.has(o))a.push(0);for(let f=p;f<p+4;f++)if(all.has((o+f)%12))a.push(f);return a});
+  const go=(i,sh)=>{
+   if(i===n){
+    const on=sh.map((f,k)=>f===null?-1:k).filter(k=>k>=0);if(on.length<Math.min(n,4)||!uke&&(open[on[0]]+sh[on[0]])%12!==bass)return;
+    const got=new Set(on.map(k=>(open[k]+sh[k])%12));if(!need.every(x=>got.has(x)))return;
+    const fr=sh.filter(f=>f),mn=Math.min(...fr,99),inner=on[on.length-1]-on[0]+1-on.length,low=sh.filter(f=>f===mn).length,bar=low>1&&!sh.slice(sh.indexOf(mn)).includes(0),fing=fr.length-(bar?low-1:0);
+    if(fing>4||inner>1)return;const key=sh.join();if(seen.has(key))return;seen.add(key);
+    res.push({sh,s:(fr.length?mn:0)*.9+fing*.6+inner*2.2+(fr.length?(Math.max(...fr)-mn)*.4:0)+(n-on.length)*.8+(bar?.8:0)-sh.filter(f=>f===0).length*.5});return}
+   for(const f of ch[i])go(i+1,[...sh,f])};go(0,[]);
+ }
+ return res.sort((a,b)=>a.s-b.s).slice(0,3).map(x=>x.sh);
+}
+const chCache=new Map();
+function shapes(name,tuning,strings){
+ const k=[name,tuning,strings].join();if(chCache.has(k))return chCache.get(k);const c=chordParts(name);let out=[];
+ if(c&&Q[c.q]){
+  const n=strings===4?4:6,t=tuned(tuning,n)||toPc(STD[n]),std=toPc(STD[n]),d=(t[n-1]-std[n-1]+12)%12,plain=n===6&&t.every((x,i)=>(x-std[i]+12)%12===d),open=plain?std:t;
+  if(plain&&(c.bass===null||c.bass===c.root)){
+   const o=Object.keys(OPEN).find(x=>{const y=chordParts(x);return y.root===c.root&&y.q===c.q});if(o)out.push([...OPEN[o]].map(x=>x==='x'?null:+x));
+   const mv=[];for(const[F,str]of[[FE,4],[FA,9]]){const f=F[c.q];if(!f)continue;let b=(c.root-str+12)%12;const lo=Math.min(...f.filter(x=>x!==null));if(b+lo<0)b+=12;if(b<=12)mv.push(f.map(x=>x===null?null:x+b))}
+   mv.sort((a,b)=>Math.max(...a)-Math.max(...b));for(const x of mv)if(!out.some(y=>y.join()===x.join()))out.push(x);
+  }
+  if(!out.length){const q=Q[c.q];out=search(q[0].map(x=>(x+c.root)%12),q[1].map(x=>(x+c.root)%12),c.bass??c.root,open)}
+ }
+ const v={parts:c,list:out.slice(0,4),tones:c&&Q[c.q]?[...Q[c.q][0],...Q[c.q][1]].map(x=>(x+c.root)%12):[]};chCache.set(k,v);return v;
+}
+return{parse,Q,shapes,chordDefs,chordParts,isChord:x=>CH.test(x),findKey,readKey,keyName,keyFlat,notes,opens,shift,cuts,wrapPair,isChords,tabLine};
 })();
 </script>
 
@@ -477,7 +535,7 @@ async function boot(){
  }catch{clearTimeout(timer);$('status').textContent='Your library couldn’t be reached. Sign in or reopen to try again.'}
 }
 const draw=()=>{if(view==='lib')drawLib();else if(view==='song'&&cur){const n=tabs.find(t=>t.id===cur.id);if(n){const ch=JSON.stringify(n)!==JSON.stringify(cur);cur=n;if(ch)drawSong()}}};
-function go(v){view=v;for(const x of['lib','edit','song','segv','mix'])$(x).hidden=x!==v;stop();if(v==='lib')drawLib()}
+function go(v){view=v;for(const x of['lib','edit','song','segv','mix','duo'])$(x).hidden=x!==v;stop();hideCard();if(v==='lib')drawLib()}
 
 /* toast */
 let tt;function toast(msg,undo){const t=$('toast'),b=t.querySelector('button');t.querySelector('span').textContent=msg;b.hidden=!undo;t.style.paddingRight=undo?'6px':'16px';b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500)}
@@ -527,6 +585,7 @@ function sysView(b,tr,o,p){
  return v?{rows:v.rows,above:ab.map(a=>({...a,t:v.map(a.t)})),below:b.below.map(a=>({...a,t:v.map(a.t)})),notes:true,home:p.K&&p.K.home>=0?(flatSong(o,p)?'C Db D Eb E F Gb G Ab A Bb B':'C C# D D# E F F# G G# A A# B').split(' ')[p.K.home]:''}:{rows:b.rows,above:ab,below:b.below};
 }
 const noteHTML=(r,h)=>r.replace(/-+|\||[A-G][#b]?|[^-|A-G]+/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':/^[A-G]/.test(x)?`<b${x===h?' class="h"':''}>${x}</b>`:`<b class="t">${esc(x)}</b>`);
+const chHTML=l=>l.replace(/[^\s|,]+|[\s|,]+/g,x=>TabParser.isChord(x)?`<span class="ch" data-c="${esc(x)}">${esc(x)}</span>`:esc(x));
 const strHTML=r=>r.replace(/-+|\||[a-zA-Z~\/\\^*:()<>=.\[\]]+|[^-|]/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':x==='?'?'<b class="q">?</b>':/^\d/.test(x)?`<b>${x}</b>`:`<b class="${/^[xX]+$/.test(x)?'':'t'}">${esc(x)}</b>`);
 const isMusic=b=>b.k==='tab'||b.k==='pair'||b.k==='chords';
 /* headings worth showing: not when a single one covers the whole tab */
@@ -537,13 +596,13 @@ function sheetHTML(p,fit,tr,o){
  function one(b){
   if(b.k==='gap')return'<div class="gap"></div>';
   if(b.k==='sec')return!heads?'':`<h4 data-n="${n++}">${esc(b.t)}</h4>`;
-  if(b.k==='chords')return TabParser.wrapPair([TabParser.shift(b.t,tr,o)],fit).map(x=>`<div class="ln c">${esc(x[0])}</div>`).join('');
-  if(b.k==='pair')return'<div class="pr">'+TabParser.wrapPair([TabParser.shift(b.c,tr,o),b.l],fit).map(x=>(x[0].trim()?`<div class="ln c">${esc(x[0])}</div>`:'')+`<div class="ln">${esc(x[1])||' '}</div>`).join('')+'</div>';
+  if(b.k==='chords')return TabParser.wrapPair([TabParser.shift(b.t,tr,o)],fit).map(x=>`<div class="ln c">${chHTML(x[0])}</div>`).join('');
+  if(b.k==='pair')return'<div class="pr">'+TabParser.wrapPair([TabParser.shift(b.c,tr,o),b.l],fit).map(x=>(x[0].trim()?`<div class="ln c">${chHTML(x[0])}</div>`:'')+`<div class="ln">${esc(x[1])||' '}</div>`).join('')+'</div>';
   if(b.k==='pre')return`<div class="rawv">${esc(b.t)}</div>`;
-  if(b.k==='text')return`<div class="tx">${esc(b.t)}</div>`;
+  if(b.k==='text')return`<div class="tx">${p.defs&&/[xX\d][ \-,]?[xX\d]/.test(b.t)?chHTML(b.t).replace(/<span class="ch"/g,'<span class="ch c"'):esc(b.t)}</div>`;
   const std=b.rows.length===6?['e','B','G','D','A','E']:b.rows.length===4?['G','D','A','E']:[],nm=b.names.map((x,i)=>x||std[i]||''),w=Math.max(1,...nm.map(x=>x.length))+1;
   const V=sysView(b,tr,o,p),ab=V.above,cs=TabParser.cuts(V.rows,fit-w,ab.map(a=>a.t));
-  return cs.map(([s,e],ci)=>{const last=ci===cs.length-1,an=(a,c)=>{const t=last?a.t.slice(s):a.t.slice(s,e);return t.trim()?`<div class="an${a.c?' c':''}">${' '.repeat(w)+esc(t)}</div>`:''};
+  return cs.map(([s,e],ci)=>{const last=ci===cs.length-1,an=(a,c)=>{const t=last?a.t.slice(s):a.t.slice(s,e);return t.trim()?`<div class="an${a.c?' c':''}">${' '.repeat(w)+(a.c?chHTML(t):esc(t))}</div>`:''};
    return'<div class="sys">'+ab.map(an).join('')+(()=>{const c=V.rows.map(r=>r.slice(s,e)),at=[...c[0]].flatMap((x,i)=>x==='|'?[i]:[]),ok=c.every(r=>[...r].every((x,i)=>(x==='|')===at.includes(i)));return ok?'<div class="rows ov">'+at.map(x=>`<i style="left:${w+x+.5}ch"></i>`).join(''):'<div class="rows">'})()+V.rows.map((r,i)=>`<div class="s"><em>${esc(nm[i].padEnd(w))}</em><span>${(V.notes?noteHTML:strHTML)(r.slice(s,e),V.home)}</span></div>`).join('')+'</div>'+V.below.map(an).join('')+(last&&b.tail?`<div class="an">${' '.repeat(w)+esc(b.tail)}</div>`:'')+'</div>'}).join('')}
 }
 /* sections: from one heading to the next, or between blank lines when there are no headings */
@@ -554,8 +613,9 @@ let parsed=null,lastW=0,solo=-1,secU=[],at=0,hold=null;
 const keyLine=k=>k?(k.guess?k.label:'Key of '+k.label)+(k.sounds?' (sounds in '+k.sounds+')':''):'';
 function openSong(id){cur=tabs.find(t=>t.id===id);if(!cur)return;original=false;solo=-1;at=0;hold=null;$('jump').scrollLeft=0;go('song');$('scroll').scrollTop=0;drawSong()}
 function drawSong(){
+ hideCard();
  const t=cur;parsed=TabParser.parse(t.raw||'');const el=$('sheet'),fit=fitCols(el,pref.fs);lastW=el.clientWidth;
- $('st').textContent=t.title||'Untitled';parsed.K=keyOf(t,parsed);
+ $('st').textContent=t.title||'Untitled';parsed.K=keyOf(t,parsed);parsed.defs=TabParser.chordDefs(t.raw||'');
  $('info').textContent=[t.artist,t.album,t.tuning&&t.tuning+(/standard|tuning/i.test(t.tuning)?' tuning':''),t.capo?'Capo '+t.capo:'',keyLine(parsed.K)].filter(Boolean).join(' · ');
  const U=units(parsed),secs=sections(parsed);secU=secs.map(x=>x.u);
  if(original||solo>Math.max(...U,0))solo=-1;
@@ -593,6 +653,36 @@ const speed=d=>{pref.speed=Math.min(90,Math.max(4,Math.round(pref.speed*(d>0?1.2
 $('back').onclick=()=>go('lib');
 const ro=new ResizeObserver(()=>{if(view==='song'&&$('sheet').clientWidth!==lastW)drawSong()});ro.observe($('scroll'));
 document.fonts?.ready.then(()=>{if(view==='song')drawSong()});
+
+/* chord card: hover with a mouse, tap on a phone; click again for the next shape */
+let card=null;
+function diagram(f){
+ const n=f.length,fr=f.filter(x=>x),hi=Math.max(...fr,0),lo=fr.length?Math.min(...fr):1,base=hi<=4?1:lo,rows=Math.max(4,hi-base+1),W=150,L=24,R=14,T=20,H=24,dx=(W-L-R)/(n-1);let o='';
+ for(let i=0;i<=rows;i++)o+=`<path d="M${L} ${T+i*H}H${W-R}" stroke="currentColor" stroke-width="${i||base>1?1:4}"/>`;
+ for(let i=0;i<n;i++){const x=L+i*dx;o+=`<path d="M${x} ${T}V${T+rows*H}" stroke="currentColor" stroke-width="1"/>`;const v=f[i];
+  if(v===null)o+=`<path d="M${x-4} 6l8 8M${x+4} 6l-8 8" stroke="currentColor" stroke-width="1.5"/>`;else if(!v)o+=`<circle cx="${x}" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>`;else o+=`<circle cx="${x}" cy="${T+(v-base+.5)*H}" r="8" fill="var(--red)"/>`}
+ if(base>1)o+=`<text x="${L-12}" y="${T+H/2+5}" text-anchor="end" font-size="14" fill="currentColor">${base}</text>`;
+ return`<svg viewBox="-6 0 ${W+6} ${T+rows*H+4}" role="img" aria-label="${esc(f.map(x=>x??'x').join(' '))}">${o}</svg>`;
+}
+function shapesFor(name){
+ const uke=/ukulele/i.test(cur.tuning||''),g=TabParser.shapes(name,uke?'Ukulele':/bass/i.test(cur.tuning||'')?'':cur.tuning||'',uke?4:6),k=TabParser.chordParts(name),own=[];
+ if(k)for(const[n,l]of Object.entries(parsed?.defs||{})){const q=TabParser.chordParts(n);if(q&&q.root===k.root&&q.q===k.q&&q.bass===k.bass)own.push(...l)}
+ const seen=new Set(own.map(x=>x.join()));return{list:[...own.map(f=>({f,own:true})),...g.list.filter(f=>!seen.has(f.join())).map(f=>({f}))],tones:g.tones,parts:g.parts};
+}
+function showCard(el,i=0){
+ const name=el.dataset.c.replace(/[()*]/g,m=>m==='*'?'':m).replace(/^\((.*)\)$/,'$1'),v=shapesFor(name),c=$('card'),n=v.list.length;hideCard();card={el,i:n?i%n:0,n};el.classList.add('on');
+ const x=v.list[card.i],flat=/b/.test(name.slice(1,2))||parsed?.K?.flat&&!/#/.test(name),N=(flat?'C Db D Eb E F Gb G Ab A Bb B':'C C# D D# E F F# G G# A A# B').split(' '),tones=[...new Set([v.parts?.bass??v.parts?.root,...v.tones])].filter(q=>q!==undefined&&q!==null);
+ c.innerHTML=`<b>${esc(name)}</b>`+(x?diagram(x.f)+(tones.length>1?`<small>${tones.map(q=>N[q]).join(' ')}</small>`:'')+(x.own?'<small>Shape from this tab</small>':'')+(n>1?`<small>${card.i+1} of ${n}, click for next</small>`:''):'<small>No shape known for this one</small>');
+ c.hidden=false;const r=el.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight;c.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';c.style.top=(r.bottom+h+8<innerHeight?r.bottom+6:Math.max(8,r.top-h-6))+'px';
+}
+function hideCard(){if(!card)return;card.el.classList.remove('on');card=null;$('card').hidden=true}
+$('sheet').addEventListener('pointerover',e=>{const el=e.target.closest('.ch');if(e.pointerType==='mouse'&&el&&card?.el!==el)showCard(el)});
+$('sheet').addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&card&&!card.el.contains(e.relatedTarget)&&!$('card').contains(e.relatedTarget))hideCard()});
+$('card').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&card&&!card.el.contains(e.relatedTarget))hideCard()});
+$('card').onclick=()=>{if(card)showCard(card.el,card.i+1)};
+$('sheet').addEventListener('click',e=>{const el=e.target.closest('.ch');if(!el)return;showCard(el,card?.el===el?card.i+1:0);card.fresh=e.timeStamp});
+document.addEventListener('click',e=>{if(card&&!e.target.closest('.ch')&&!$('card').contains(e.target))hideCard()});
+$('scroll').addEventListener('scroll',hideCard,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')hideCard()});
 
 /* split a tab into sections: headings are kept as [Name] lines in the tab's text */
 let seg=null;const QUICK=['Intro','Verse','Pre-Chorus','Chorus','Bridge','Riff','Solo','Interlude','Outro'];
@@ -633,6 +723,68 @@ $('gdone').onclick=async()=>{
  const t={...was,raw};$('gdone').disabled=true;
  try{await S.put(t);tabs=tabs.filter(x=>x.id!==t.id).concat(t);seg=null;openSong(t.id);toast('Sections updated',()=>S.put(was).then(()=>{tabs=tabs.filter(x=>x.id!==was.id).concat(was);if(view==='song'&&cur.id===was.id)openSong(was.id);else draw()}).catch(fail))}catch{fail()}
  $('gdone').disabled=false};
+
+/* put the chords of one section over the bars of another */
+let duo=null;
+function duoUnits(){const p=TabParser.parse(cur.raw||''),U=units(p),o=[];p.blocks.forEach((b,i)=>{const u=o[U[i]]??={name:'',blocks:[]};if(b.k==='sec')u.name=b.t;else if(b.k!=='gap')u.blocks.push(b)});const list=o.filter(u=>u&&u.blocks.some(isMusic));let n=0;list.forEach(u=>{n++;if(!u.name)u.name=p.blocks.some(b=>b.k==='sec')?'Start':'Part '+n;u.tab=u.blocks.some(b=>b.k==='tab');u.chords=chordBars(u)});return{p,list}}
+/* chords bar by bar. With | marks they say where bars are; without, each chord is taken as one step */
+function chordBars(u){
+ const out=[];let marked=false;const toks=x=>x.split(/[\s,]+/).filter(t=>TabParser.isChord(t));
+ for(const b of u.blocks){const ls=b.k==='pair'?[b.c]:b.k==='chords'?[b.t]:b.k==='tab'?b.above.filter(a=>a.c).map(a=>a.t):[];
+  for(const l of ls){const rep=/(?:x\s*(\d+)|(\d+)\s*x)\)?\s*$/i.exec(l),k=Math.min(8,+(rep?.[1]||rep?.[2]||1)),one=[];
+   if(/\|/.test(l)){marked=true;const seg=l.split('|').map(x=>x.trim());if(!seg[0])seg.shift();if(seg.length&&!toks(seg[seg.length-1]).length&&!/[%\/]/.test(seg[seg.length-1]))seg.pop();for(const x of seg){const t=toks(x);one.push(t.length?t.join(' '):/[%]/.test(x)?one[one.length-1]||out[out.length-1]||'':'')}}
+   else one.push(...toks(l));
+   for(let i=0;i<k;i++)out.push(...one)}}
+ return{list:out,marked};
+}
+/* bars of tab: where each starts and ends inside its line */
+function tabBars(u){const o=[];for(const b of u.blocks){if(b.k!=='tab')continue;const W=b.rows[0].length;let st=0;const end=e=>{if(e-st>1&&b.rows.some(r=>/[^|:*\-]|-{2}/.test(r.slice(st,e))))o.push({b,s:st,e});st=e+1};for(let c=0;c<W;c++)if(b.rows.every(r=>r[c]==='|'))end(c);end(W)}return o}
+function fillBars(){const D=duo,c=D.ch.chords.list,n=D.bars.length;D.vals=Array(n).fill('');if(!c.length)return;const step=D.step,from=D.from;
+ for(let i=from;i<n;i++){const j=i-from;if(step>=1){if(j%step===0)D.vals[i]=c[(j/step)%c.length]}else{const k=1/step;D.vals[i]=Array.from({length:k},(_,q)=>c[(j*k+q)%c.length]).filter((x,q,a)=>x!==a[q-1]).join(' ')}}}
+function openDuo(){const d=duoUnits(),solo=d.list.filter(u=>u.tab),withCh=d.list.filter(u=>u.chords.list.length);go('duo');duo={...d,solo:solo.find(u=>/solo|lead/i.test(u.name))||solo.find(u=>!u.chords.list.length)||solo[0],step:1,from:0};
+ duo.ch=withCh.find(u=>u!==duo.solo&&/solo|chord|rhythm|back/i.test(u.name))||withCh.find(u=>u!==duo.solo)||d.list.find(u=>u.tab&&u!==duo.solo);drawDuo(true)}
+function drawDuo(refill){
+ const D=duo,el=$('dbody');
+ if(!D.solo||!D.ch){$('ugo').disabled=true;el.innerHTML='<p>'+(D.solo?'This tab needs two sections: one with the solo and one with its chords. Split it with Edit sections, or bring the chords in with Combine with another tab, then come back here.':'There’s no tab with strings here to put chords over.')+'</p>';return}
+ $('ugo').disabled=false;D.bars=tabBars(D.solo);D.names=D.ch.chords.list.length>0;if(refill)fillBars();
+ const op=(l,v)=>l.map(u=>`<option value="${D.list.indexOf(u)}"${u===v?' selected':''}>${esc(u.name)}</option>`).join(''),sel=(id,lab,h)=>`<label for="${id}">${lab}<select id="${id}">${h}</select></label>`;
+ el.innerHTML='<div class="two">'+sel('u-solo','Solo',op(D.list.filter(u=>u.tab),D.solo))+sel('u-ch','Chords',op(D.list.filter(u=>u!==D.solo&&(u.chords.list.length||u.tab)),D.ch))
+  +(D.names?sel('u-step','Pace',[[1,D.ch.chords.marked?'Bar for bar':'1 chord per bar'],[.5,D.ch.chords.marked?'Twice as fast':'2 chords per bar'],[2,D.ch.chords.marked?'Half as fast':'1 chord every 2 bars'],[4,'Every 4 bars']].map(([v,t])=>`<option value="${v}"${v===D.step?' selected':''}>${t}</option>`).join(''))+sel('u-from','First chord on',D.bars.map((_,i)=>`<option value="${i}"${i===D.from?' selected':''}>Bar ${i+1}</option>`).join('')):'')+'</div>'
+  +(D.names?`<div class="bars">${D.bars.map((x,i)=>`<label for="u-b${i}">Bar ${i+1}<input id="u-b${i}" value="${esc(D.vals[i])}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="No change"><span class="sheet" style="--fs:11px"></span></label>`).join('')}</div>`
+   :'<p><br>That section is tab with no chord names, so the two are stacked bar by bar as a new section, with the solo on top.</p><div class="sheet" id="u-prev"></div>');
+ if(D.names)el.querySelectorAll('.bars .sheet').forEach((n,i)=>{const x=D.bars[i],f=Math.max(fitCols(n,11),x.e-x.s+3);n.innerHTML=sheetHTML({...D.p,blocks:[{...x.b,rows:x.b.rows.map(r=>r.slice(x.s,x.e)),above:[],below:[],tail:''}]},f,0,cur)});
+ else{const n=$('u-prev'),f=fitCols(n,12);n.innerHTML=partView({body:stacked(),src:cur},f)}
+}
+/* both parts as tab: pad each pair of bars to the same width and keep pairs on neighbouring lines */
+function stacked(){
+ const D=duo,A=tabBars(D.solo),B=tabBars(D.ch),out=[];if(!B.length)return out;
+ const pairs=A.map((a,i)=>{const b=B[i%B.length];return{a,b,w:Math.max(a.e-a.s,b.e-b.s)}});
+ const emit=(g,k)=>{const nm=g[0][k].b.names.map((x,i)=>x||(g[0][k].b.names.length===6?'eBGDAE'[i]:'')),lw=Math.max(...nm.map(x=>x.length)),notes=kind=>{const n=Math.max(0,...g.map(p=>p[k].b[kind].length)),o=[];for(let q=0;q<n;q++){const l=' '.repeat(lw+1)+g.map(p=>{const x=p[k],t=x.b[kind][q];return(t?t.t.slice(x.s,x.e):'').padEnd(p.w)}).join(' ');if(l.trim())o.push(l.trimEnd())}return o};
+  return[...notes('above'),...nm.map((x,i)=>x.padEnd(lw)+'|'+g.map(p=>(p[k].b.rows[i]||'').slice(p[k].s,p[k].e).padEnd(p.w,'-')).join('|')+'|'),...notes('below')]};
+ for(let i=0;i<pairs.length;){const g=[pairs[i++]];let w=g[0].w;while(i<pairs.length&&w+pairs[i].w<64&&pairs[i].a.b.names.join()===g[0].a.b.names.join()&&pairs[i].b.b.names.join()===g[0].b.b.names.join()){g.push(pairs[i]);w+=pairs[i++].w+1}
+  out.push(...emit(g,'a'),'',...emit(g,'b'),'','')}
+ return trim(out);
+}
+function duoText(){
+ const D=duo,L=rawLines(cur);
+ if(!D.names){const secs=D.p.blocks.filter(b=>b.k==='sec'),last=Math.max(...D.solo.blocks.map(b=>b.ln)),nx=secs.find(b=>b.ln>last),at=nx?nx.ln:L.length,used=new Set(D.list.map(u=>low(u.name)));let n=D.solo.name+' with chords',k=2;while(used.has(low(n)))n=D.solo.name+' with chords '+k++;
+  L.splice(at,0,...(at&&L[at-1]?.trim()?['']:[]),`[${fix(n)}]`,...stacked(),'');return L.join('\n')}
+ const by=new Map();D.bars.forEach((x,i)=>{if(!by.has(x.b))by.set(x.b,[]);by.get(x.b).push({...x,v:(D.vals[i]||'').trim()})});
+ for(const[b,xs]of[...by].sort((p,q)=>q[0].first-p[0].first)){
+  let t='';for(const x of xs){const c=x.v.split(/\s+/).filter(Boolean);c.forEach((n,k)=>{const col=x.s+Math.min(1,x.e-x.s-1)+Math.floor(k*(x.e-x.s)/c.length);if(t&&t.length>=col)t+=' ';t=t.padEnd(col)+n})}
+  let f=b.first;for(let j=f-1;j>=b.ln;j--)if(TabParser.isChords(L[j])){L.splice(j,1);f--}
+  if(t)L.splice(f,0,' '.repeat(b.at)+t)}
+ return L.join('\n');
+}
+$('o-duo').onclick=()=>{$('ds').close();openDuo()};
+$('uback').onclick=()=>{duo=null;openSong(cur.id)};
+$('dbody').onchange=e=>{const D=duo,v=e.target.value;switch(e.target.id){case'u-solo':D.solo=D.list[v];D.from=0;if(D.ch===D.solo)D.ch=D.list.find(u=>u!==D.solo&&(u.chords.list.length||u.tab));break;case'u-ch':D.ch=D.list[v];break;case'u-step':D.step=+v;break;case'u-from':D.from=+v;break;default:return}drawDuo(true);$(e.target.id)?.focus()};
+$('dbody').oninput=e=>{if(/^u-b\d/.test(e.target.id))duo.vals[+e.target.id.slice(3)]=e.target.value};
+$('ugo').onclick=async()=>{
+ const bad=duo.names&&duo.vals.join(' ').split(/\s+/).find(x=>x&&!TabParser.isChord(x));if(bad)return toast('“'+bad+'” isn’t a chord name.');
+ const was=cur,raw=duoText(),t={...was,raw,kind:TabParser.parse(raw).kind},to=duo.names?duo.solo.name:null;$('ugo').disabled=true;
+ try{await S.put(t);tabs=tabs.filter(x=>x.id!==t.id).concat(t);duo=null;openSong(t.id);const i=sections(parsed).findIndex(x=>to?x.t===to:/ with chords/.test(x.t));if(i>=0)toSection(i);
+  toast('Chords added',()=>S.put(was).then(()=>{tabs=tabs.filter(x=>x.id!==was.id).concat(was);if(view==='song'&&cur.id===was.id)openSong(was.id);else draw()}).catch(fail))}catch{fail();$('ugo').disabled=false}};
 
 /* combine: every tab is a list of parts, and parts can come from any saved tab */
 let mix=null;const trim=a=>{let i=0,j=a.length;while(i<j&&!a[i].trim())i++;while(j>i&&!a[j-1].trim())j--;return a.slice(i,j)};
@@ -882,7 +1034,7 @@ $('preset').onclick=()=>{pref.proxy='';savePref();$('proxy').value=PROXY};
 $('halt').onclick=()=>job?.abort();
 $('pick').onclick=()=>$('media').click();$('media').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)bring(f)};
 document.addEventListener('paste',e=>{
- if(['song','segv','mix'].includes(view)||['q','proxy'].includes(e.target.id)||/^f-/.test(e.target.id))return;
+ if(['song','segv','mix','duo'].includes(view)||['q','proxy'].includes(e.target.id)||/^f-/.test(e.target.id))return;
  const d=e.clipboardData,txt=d.getData('text/plain'),f=[...d.files].filter(isMedia);
  if(f.length&&!/\n/.test(txt)){e.preventDefault();bring(f);return}
  if(/^\s*https?:\/\/\S+\s*$/.test(txt)){e.preventDefault();fromLink(txt.trim());return}
@@ -891,7 +1043,7 @@ document.addEventListener('paste',e=>{
  if(!$('raw').hidden&&$('raw').value.trim())return;zone(false);$('raw').value=txt;read()});
 $('zone').oninput=()=>{const t=$('zone').innerText;if(!t.trim())return;zone(false);const a=$('raw');a.value=t;a.focus();a.setSelectionRange(t.length,t.length);read()};
 let dg=0;addEventListener('dragenter',()=>{dg++;$('edit').classList.add('drag')});addEventListener('dragleave',()=>{if(--dg<1){dg=0;$('edit').classList.remove('drag')}});addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{dg=0;$('edit').classList.remove('drag');if(e.dataTransfer.files.length){e.preventDefault();if(!['song','segv','mix'].includes(view))bring(e.dataTransfer.files)}});
+addEventListener('drop',e=>{dg=0;$('edit').classList.remove('drag');if(e.dataTransfer.files.length){e.preventDefault();if(!['song','segv','mix','duo'].includes(view))bring(e.dataTransfer.files)}});
 
 /* menus */
 document.querySelectorAll('dialog').forEach(d=>{d.onclick=e=>{if(e.target===d||e.target.classList.contains('close'))d.close()}});
@@ -936,7 +1088,9 @@ $('o-pdf').onclick=async()=>{$('ds').close();toast('Making the PDF…');const fn
  try{await dls.save({filename:fn,data:b})}catch{toast('The PDF wasn’t saved.')}};
 const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m),()=>toast('Copying was blocked by the browser.'));
 $('o-copy').onclick=()=>{$('ds').close();copy(cur.raw,'Copied')};
-$('o-del').onclick=async()=>{$('ds').close();const t=cur;try{await S.del(t.id);tabs=tabs.filter(x=>x.id!==t.id);go('lib');toast('Deleted '+t.title,()=>S.put(t).catch(fail))}catch{toast('That didn’t delete. Try again in a moment.')}};
+$('o-del').onclick=()=>{$('ds').close();$('d-q').textContent='Delete “'+(cur.title||'Untitled')+'”?';$('dc').showModal()};
+$('d-no').onclick=()=>$('dc').close();
+$('d-yes').onclick=async()=>{$('dc').close();const t=cur;try{await S.del(t.id);tabs=tabs.filter(x=>x.id!==t.id);go('lib');toast('Deleted '+t.title,()=>S.put(t).catch(fail))}catch{toast('That didn’t delete. Try again in a moment.')}};
 const dump=()=>JSON.stringify({app:'guitar-tabs',tabs},null,1);
 $('cpy').onclick=()=>{$('dl').close();copy(dump(),'Backup copied')};
 $('exp').onclick=async()=>{$('dl').close();const d=new Date(),fn=`guitar-tabs-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
