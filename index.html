@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612161945">
+<meta name="build" content="202612162030">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -562,6 +562,7 @@ $('strings').innerHTML=[1,1,1.5,2,2.5,3].map((h,i)=>`<i style="top:${3+i*5.2}px;
 
 /* storage. On GitHub Pages every tab is kept in this browser and, once connected, in tabs.json on the "tabs" branch of the site's own repo.
    That branch is separate from the site, so saving a tab doesn't rebuild the page. Newest edit of a tab wins; deletions are remembered */
+const SECRET=/\bgithub_pat_\w{20,}|\bgh[a-z]_[A-Za-z0-9]{20,}/;
 let gone=ls.get('tab-gone',{});const mine=()=>{gone=ls.get('tab-gone',{});return ls.get('tab-library',[])},modOf=t=>t.mod||t.added||0;
 const Sync=(()=>{
  const own=/^([\w-]+)\.github\.io$/i.exec(location.hostname),repo=own&&(location.pathname.split('/')[1]||own[0]),api=own&&`https://api.github.com/repos/${own[1]}/${repo}`,BR='tabs',FILE='tabs.json';
@@ -607,6 +608,9 @@ const S={
  async del(id){if(local){tabs=mine().filter(x=>x.id!==id);gone[id]=Date.now();ls.set('tab-gone',gone);ls.set('tab-library',tabs);draw();Sync.soon();return}if(!coll)throw Error('offline');await coll.doc(id).delete()}
 };
 async function boot(){
+ /* a token pasted into the Add screen by mistake must not linger or reach the public repo */
+ if(SECRET.test(ls.get('tab-draft','')||''))ls.set('tab-draft','');
+ if(local){const l=ls.get('tab-library',[]),c=l.filter(t=>!SECRET.test(JSON.stringify(t)));if(c.length<l.length)ls.set('tab-library',c)}
  if(local){tabs=mine();ready=true;draw();if(Sync.st.on){Sync.show();Sync.run();let t0=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden)Sync.flush();else if(Date.now()-t0>20000){t0=Date.now();Sync.run()}});addEventListener('online',()=>Sync.run());addEventListener('storage',e=>{if(e.key==='tab-library'){tabs=mine();draw()}})}return}
  const timer=setTimeout(()=>{if(!ready)$('status').textContent='Still connecting to your library…'},10000);
  claude.use('downloads').then(d=>dls=d).catch(()=>{});
@@ -945,7 +949,7 @@ function openEdit(t){editing=t;touched.clear();go('edit');$('eh').textContent=t?
 const zone=on=>{$('zone').hidden=!on;$('raw').hidden=on;$('zone').textContent=''};
 function read(){
  const v=$('raw').value,has=!!v.trim();$('raw').classList.toggle('has',has);$('meta').hidden=!has;$('sample').hidden=has;$('save').disabled=!has||!!job;$('pick').textContent=has?'Add another page':'Choose photo or PDF';
- if(!editing)ls.set('tab-draft',v);if(!has)return;
+ const leak=SECRET.test(v);if(!editing)ls.set('tab-draft',leak?'':v);if(leak){$('save').disabled=true;$('meta').hidden=true;oops('That’s a GitHub token, not a tab, so it can’t be saved here. Clear it, then paste it under ••• → Save to GitHub.');return}if(!has)return;
  pv=TabParser.parse(v,tabs.map(t=>t.artist).filter(Boolean));
  for(const k of F)if(k!=='tags'&&!touched.has(k))$('f-'+k).value=pv.meta[k]||'';
  const kg=TabParser.findKey(pv.blocks,$('f-tuning').value);$('f-key').placeholder=kg?TabParser.keyName(kg.pc,kg.min)+' (guess)':'Not sure';
@@ -962,6 +966,7 @@ $('cancel').onclick=()=>{clearTimeout(dt);job?.abort();job=null;if(editing){cons
 $('save').onclick=async()=>{
  clearTimeout(dt);read();const v=k=>$('f-'+k).value.trim(),o=editing||{id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),added:Date.now(),fav:false,tr:0};
  const t={...o,title:v('title')||'Untitled',artist:v('artist'),album:v('album'),tags:[...new Set(v('tags').split(',').map(x=>x.trim()).filter(Boolean))],tuning:v('tuning'),key:v('key'),capo:(/\d+/.exec(v('capo'))||[''])[0],raw:$('raw').value,kind:pv.kind};
+ if(SECRET.test(JSON.stringify(t)))return toast('That contains a GitHub token, so it wasn’t saved.');
  $('save').disabled=true;
  try{await S.put(t);if(!editing)ls.set('tab-draft','');editing=null;tabs=tabs.filter(x=>x.id!==t.id).concat(t);openSong(t.id)}catch{fail();$('save').disabled=false}};
 $('sample').onclick=()=>{zone(false);$('raw').value=`Porch Light Shuffle by Example Player
@@ -1142,7 +1147,8 @@ $('preset').onclick=()=>{pref.proxy='';savePref();$('proxy').value=PROXY};
 $('halt').onclick=()=>job?.abort();
 $('pick').onclick=()=>$('media').click();$('media').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)bring(f)};
 document.addEventListener('paste',e=>{
- if(['song','segv','mix','duo'].includes(view)||['q','proxy'].includes(e.target.id)||/^f-/.test(e.target.id))return;
+ /* only on the Add screen, and never from another field or an open dialog */
+ if(view!=='edit'||document.querySelector('dialog[open]')||e.target.closest?.('input'))return;
  const d=e.clipboardData,txt=d.getData('text/plain'),f=[...d.files].filter(isMedia);
  if(f.length&&!/\n/.test(txt)){e.preventDefault();bring(f);return}
  if(/^\s*https?:\/\/\S+\s*$/.test(txt)){e.preventDefault();fromLink(txt.trim());return}
