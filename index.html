@@ -102,7 +102,11 @@ input,textarea{width:100%;background:var(--field);border:1px solid var(--line);b
 </section>
 
 <style>
-#info{color:var(--dim);padding-top:12px;overflow-wrap:anywhere}
+#song .in{max-width:1800px}#edit .in{max-width:1200px}
+@media(min-width:900px){#song .in,#edit .in{padding-inline:32px}}
+#top{display:flex;align-items:center;gap:12px;padding-top:8px}#info{flex:1;color:var(--dim);overflow-wrap:anywhere}
+.fn{display:flex;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden}.fn button{border-radius:0;font-weight:500;font-size:14px;color:var(--dim)}.fn button[aria-pressed=true]{background:var(--blue);color:#fff}
+#sheet{touch-action:manipulation}#jump button.on{background:var(--blue);color:#fff}#jump button.all{background:var(--red);color:light-dark(#fff,#1b0a06)}
 #jump{position:sticky;top:0;background:var(--bg);z-index:2;display:flex;overflow-x:auto;gap:4px;margin-inline:-16px;padding:4px 16px}
 #jump button{flex:none;background:var(--field);font-weight:500;font-size:14px}
 .sheet{font:var(--fs,13px)/1.5 var(--mono);font-variant-ligatures:none;padding-bottom:20px;-webkit-text-size-adjust:none}
@@ -129,7 +133,7 @@ dialog::backdrop{background:#0008}dialog button{display:block;width:100%;text-al
 <section class="view" id="song" hidden>
  <div class="bar"><div class="in"><button id="back" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="st"></h2>
   <button id="smore" aria-label="Tab options"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button></div></div>
- <div class="body" id="scroll"><div class="in"><div id="info"></div><div id="jump"></div><div class="sheet" id="sheet"></div><div style="height:45vh"></div></div></div>
+ <div class="body" id="scroll"><div class="in"><div id="top"><div id="info"></div><div class="fn" id="fn" role="group" aria-label="Show"><button data-v="0">Frets</button><button data-v="1">Notes</button></div></div><div id="jump"></div><div class="sheet" id="sheet"></div><div style="height:45vh"></div></div></div>
  <div class="tools"><div class="in">
   <div class="g" role="group" aria-label="Text size"><button id="sm" aria-label="Smaller text">A−</button><button id="lg" aria-label="Larger text">A+</button></div>
   <div class="g" id="trg" role="group" aria-label="Transpose chords"><button id="td" aria-label="Transpose down">♭</button><output id="tv">0</output><button id="tu" aria-label="Transpose up">♯</button></div>
@@ -168,7 +172,8 @@ function tabLine(l){
  let body=m[2],tail='',i=Math.max(body.lastIndexOf('-'),body.lastIndexOf('|')),r=body.slice(i+1);
  if(r&&!/^[\dhpbrstvx?~\/\\()*^<>:]+$/i.test(r)||/^x\d+$/i.test(r)&&body[i]==='|'){tail=r.trim();body=body.slice(0,i+1)}
  const d=(body.match(/-/g)||[]).length;
- if(d<3||d+(body.match(/\|/g)||[]).length<body.length*.3||tail.length>40)return null;
+ const bars=(body.match(/\|/g)||[]).length,dense=m[1]&&body[0]==='|'&&d>0&&/\d/.test(body)&&/^[-|\dhpbrstvwx~\/\\()<>\[\]*^=.:?+ ]+$/i.test(body);
+ if(tail.length>40||!dense&&(d<3||d+bars<body.length*.3))return null;
  if(!/^[-|:\d\sa-zA-Z~\/\\()<>\[\]{}^*=.+_'"`#°,&?]*$/.test(body)||/[a-z]{5}/i.test(body))return null;
  if(!m[1]&&!/[\d|xX]/.test(body)&&body.length<6)return null;
  return{n:m[1]||'',at:l.length-m[2].length,body:body.replace(/ /g,'-'),tail};
@@ -309,6 +314,8 @@ function cuts(rows,fit,soft=[]){
   let e=0,c;
   for(c=p+fit;c>p+fit*.3;c--)if(bar(c-1)&&!rows.some(r=>r[c]==='|'||r[c]===':'||r[c]==='*')){e=c;break}
   if(!e)for(c=p+fit;c>p+4;c--)if(rows.every(r=>r[c]==='-'&&r[c-1]==='-')&&free(c)){e=c;break}
+  if(!e)for(c=p+fit;c>p+4;c--)if(rows.every(r=>/[-|]/.test(r[c]+r[c-1]))){e=c;break}
+  if(!e)for(c=p+fit;c>p+4;c--)if(rows.every(r=>!/[\dA-G#][\d#b]/.test(r[c-1]+r[c]))){e=c;break}
   e=e||p+fit;o.push([p,e]);p=e}
  o.push([p,W]);return o;
 }
@@ -319,7 +326,34 @@ function wrapPair(lines,fit){
   e=e||p+fit;o.push(lines.map(l=>l.slice(p,e)));p=e}
  o.push(lines.map(l=>l.slice(p)));return o;
 }
-return{parse,shift,cuts,wrapPair,isChords,tabLine};
+/* open-string pitches, top line first. The song's tuning wins unless it is plain standard and the string names say otherwise */
+const STD={6:'EADGBE',4:'EADG',7:'BEADGBE',5:'BEADG'};
+const toPc=x=>x.match(/[A-G][#b]?/g).map(pc);
+function tuned(name,n){
+ const std=STD[n]&&toPc(STD[n]);let m;name=(name||'').trim();
+ for(const k in TUN)if(TUN[k].toLowerCase()===name.toLowerCase()&&toPc(k).length===n)return toPc(k);
+ if(/^([A-Ga-g][#b]?[\s,\-]+){3,}[A-Ga-g][#b]?$/.test(name)){const q=name.split(/[\s,\-]+/).map(pc);if(q.length===n)return q}
+ if(std){if(/standard/i.test(name))return std;if(/half/i.test(name))return std.map(x=>(x+11)%12);if(/whole|full/i.test(name))return std.map(x=>(x+10)%12);
+  if((m=/^(?:bass )?drop ([A-G][#b]?)$/i.exec(name))&&(n===6||n===4)){const d=pc(m[1])-2+12;return std.map((x,i)=>i?(x+d)%12:(x+10+d)%12)}}
+ return null;
+}
+function opens(names,tuning){
+ const n=names.length,t=tuned(tuning,n),std=STD[n]&&toPc(STD[n]),l=names.every(Boolean)?[...names].reverse().map(pc):null,same=(a,b)=>a&&b&&a.join()===b.join();
+ const q=t&&!(same(t,std)&&l&&!same(l,std))?t:l||t||std;return q?[...q].reverse():null;
+}
+const HARM={3:7,5:0,9:4,24:0};
+function frets(run){if(run.length===1||/^(1\d|2\d|30)$/.test(run))return[run];if(run.length===2)return[...run];const two=run.length%2?null:run.match(/../g);return two&&two.every(x=>+x>9&&+x<25)?two:null}
+function notes(sys,tuning,flat){
+ const open=opens(sys.names,tuning);if(!open)return null;const T=flat?FL:SH,W=sys.rows[0].length,w=Array(W).fill(1);
+ const tk=sys.rows.map((r,i)=>{const a=[];for(const m of r.matchAll(/\d+/g)){const f=frets(m[0]);if(!f)continue;let c=m.index;const h=r[c-1]==='<'&&r[c+m[0].length]==='>';
+  for(const x of f){const v=h&&HARM[+x]!==undefined?HARM[+x]:+x;a.push({c,l:x.length,t:T[(open[i]+v)%12]});c+=x.length}}return a});
+ for(const a of tk)for(const k of a){let have=0;for(let j=k.c;j<k.c+k.l;j++)have+=w[j];if(have<k.t.length)w[k.c+k.l-1]+=k.t.length-have}
+ const pos=[0];for(let i=0;i<W;i++)pos.push(pos[i]+w[i]);
+ const rows=sys.rows.map((r,i)=>{let o='',c=0;for(const k of[...tk[i],{c:W,l:0,t:''}]){for(;c<k.c;c++)o+=(/b/i.test(r[c])?'^':r[c]).padEnd(w[c],'-');if(k.l){o+=k.t.padEnd(pos[k.c+k.l]-pos[k.c],'-');c=k.c+k.l}}return o});
+ const map=t=>{let o='';for(const m of t.matchAll(/\S+/g)){const c=m.index,q=c<=W?pos[c]:pos[W]+c-W;if(o&&o.length>=q)o+=' ';o=o.padEnd(q)+m[0]}return o};
+ return{rows,map};
+}
+return{parse,notes,opens,shift,cuts,wrapPair,isChords,tabLine};
 })();
 </script>
 
@@ -381,9 +415,16 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 
 /* sheet */
 function fitCols(el,fs){const s=document.createElement('span');s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent='0'.repeat(50);el.style.setProperty('--fs',fs+'px');el.append(s);const w=s.getBoundingClientRect().width/50;s.remove();return Math.max(16,Math.floor((el.clientWidth-2)/w))}
+const flatSong=(t,p)=>t.acc?t.acc==='flat':(()=>{const c=p.blocks.map(b=>b.k==='pair'?b.c:b.k==='chords'?b.t:b.k==='tab'?b.above.filter(a=>a.c).map(a=>a.t).join(' '):'').join(' ')+' '+(p.meta.key||'');return/\b[A-G]b/.test(c)&&!/[A-G]#/.test(c)})();
+function sysView(b,tr,o,p){
+ const ab=b.above.map(a=>({c:a.c,t:a.c?TabParser.shift(a.t,tr,o):a.t})),v=o&&pref.notes&&TabParser.notes(b,o.tuning,flatSong(o,p));
+ return v?{rows:v.rows,above:ab.map(a=>({...a,t:v.map(a.t)})),below:b.below.map(a=>({...a,t:v.map(a.t)})),notes:true}:{rows:b.rows,above:ab,below:b.below};
+}
+const noteHTML=r=>r.replace(/-+|\||[A-G][#b]?|[^-|A-G]+/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':/^[A-G]/.test(x)?`<b>${x}</b>`:`<b class="t">${esc(x)}</b>`);
 const strHTML=r=>r.replace(/-+|\||[a-zA-Z~\/\\^*:()<>=.\[\]]+|[^-|]/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':x==='?'?'<b class="q">?</b>':/^\d/.test(x)?`<b>${x}</b>`:`<b class="${/^[xX]+$/.test(x)?'':'t'}">${esc(x)}</b>`);
 function sheetHTML(p,fit,tr,o){
- let n=0;return p.blocks.map(b=>{
+ let n=0;const U=units(p),out=[];p.blocks.forEach((b,bi)=>{out[U[bi]]=(out[U[bi]]||'')+one(b)});return out.map((h,i)=>`<section data-u="${i}">${h||''}</section>`).join('');
+ function one(b){
   if(b.k==='gap')return'<div class="gap"></div>';
   if(b.k==='sec')return`<h4 data-n="${n++}">${esc(b.t)}</h4>`;
   if(b.k==='chords')return TabParser.wrapPair([TabParser.shift(b.t,tr,o)],fit).map(x=>`<div class="ln c">${esc(x[0])}</div>`).join('');
@@ -391,24 +432,36 @@ function sheetHTML(p,fit,tr,o){
   if(b.k==='pre')return`<div class="rawv">${esc(b.t)}</div>`;
   if(b.k==='text')return`<div class="tx">${esc(b.t)}</div>`;
   const std=b.rows.length===6?['e','B','G','D','A','E']:b.rows.length===4?['G','D','A','E']:[],nm=b.names.map((x,i)=>x||std[i]||''),w=Math.max(1,...nm.map(x=>x.length))+1;
-  const ab=b.above.map(a=>({...a,t:a.c?TabParser.shift(a.t,tr,o):a.t})),cs=TabParser.cuts(b.rows,fit-w,ab.map(a=>a.t));
+  const V=sysView(b,tr,o,p),ab=V.above,cs=TabParser.cuts(V.rows,fit-w,ab.map(a=>a.t));
   return cs.map(([s,e],ci)=>{const last=ci===cs.length-1,an=(a,c)=>{const t=last?a.t.slice(s):a.t.slice(s,e);return t.trim()?`<div class="an${a.c?' c':''}">${' '.repeat(w)+esc(t)}</div>`:''};
-   return'<div class="sys">'+ab.map(an).join('')+b.rows.map((r,i)=>`<div class="s"><em>${esc(nm[i].padEnd(w))}</em><span>${strHTML(r.slice(s,e))}</span></div>`).join('')+b.below.map(an).join('')+(last&&b.tail?`<div class="an">${' '.repeat(w)+esc(b.tail)}</div>`:'')+'</div>'}).join('')}).join('');
+   return'<div class="sys">'+ab.map(an).join('')+V.rows.map((r,i)=>`<div class="s"><em>${esc(nm[i].padEnd(w))}</em><span>${(V.notes?noteHTML:strHTML)(r.slice(s,e))}</span></div>`).join('')+V.below.map(an).join('')+(last&&b.tail?`<div class="an">${' '.repeat(w)+esc(b.tail)}</div>`:'')+'</div>'}).join('')}
 }
+/* sections: from one heading to the next, or between blank lines when there are no headings */
+function units(p){const hs=p.blocks.some(b=>b.k==='sec');let u=0,any=false;return p.blocks.map(b=>{if(any&&(hs?b.k==='sec':b.k==='gap')){u++;any=false}if(b.k!=='gap')any=true;return u})}
 
 /* song */
-let parsed=null,lastW=0;
-function openSong(id){cur=tabs.find(t=>t.id===id);if(!cur)return;original=false;go('song');$('scroll').scrollTop=0;drawSong()}
+let parsed=null,lastW=0,solo=-1,secU=[];
+function openSong(id){cur=tabs.find(t=>t.id===id);if(!cur)return;original=false;solo=-1;go('song');$('scroll').scrollTop=0;drawSong()}
 function drawSong(){
  const t=cur;parsed=TabParser.parse(t.raw||'');const el=$('sheet'),fit=fitCols(el,pref.fs);lastW=el.clientWidth;
  $('st').textContent=t.title||'Untitled';
  $('info').textContent=[t.artist,t.album,t.tuning&&t.tuning+(/standard|tuning/i.test(t.tuning)?' tuning':''),t.capo?'Capo '+t.capo:'',parsed.meta.key&&'Key '+parsed.meta.key].filter(Boolean).join(' · ');
- const secs=parsed.blocks.filter(b=>b.k==='sec');$('jump').hidden=original||secs.length<2;
- $('jump').innerHTML=secs.map((s,i)=>`<button data-j="${i}">${esc(s.t)}</button>`).join('');
+ const U=units(parsed),secs=[];parsed.blocks.forEach((b,i)=>{if(b.k==='sec')secs.push({t:b.t,u:U[i]})});secU=secs.map(x=>x.u);
+ if(original||solo>Math.max(...U,0))solo=-1;
+ $('jump').hidden=original||secs.length<2&&solo<0;
+ $('jump').innerHTML=(solo<0?'':'<button class="all" data-all>Show all</button>')+(secs.length<2?'':secs.map((x,i)=>`<button data-j="${i}" class="${x.u===solo?'on':''}">${esc(x.t)}</button>`).join(''));
+ $('fn').hidden=original||!parsed.systems;$('fn').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!pref.notes===(b.dataset.v==='1'))));
+ if(pref.notes&&!original&&parsed.systems&&+t.capo)$('info').textContent+=' · Notes are relative to the capo';
  $('trg').hidden=original||!parsed.hasChords;$('tv').textContent=(t.tr>0?'+':'')+(t.tr||0);
  el.innerHTML=original?`<div class="rawv">${esc(t.raw)}</div>`:sheetHTML(parsed,fit,t.tr||0,t);
+ if(solo>=0)el.querySelectorAll('[data-u]').forEach(x=>x.hidden=+x.dataset.u!==solo);
 }
-$('jump').onclick=e=>{const b=e.target.closest('button');if(b)$('sheet').querySelector(`h4[data-n="${b.dataset.j}"]`)?.scrollIntoView({block:'start'})};
+function isolate(u){const was=solo;solo=u;stop();drawSong();if(u>=0)$('scroll').scrollTop=0;else $('sheet').querySelector(`[data-u="${was}"]`)?.scrollIntoView({block:'center'})}
+$('jump').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('all'in b.dataset)return isolate(-1);const u=secU[b.dataset.j];if(solo>=0)isolate(u);else $('sheet').querySelector(`[data-u="${u}"] h4`)?.scrollIntoView({block:'start'})};
+let tap=null;$('sheet').onclick=e=>{const u=e.target.closest('[data-u]'),n=performance.now();if(!u)return;
+ if(tap&&n-tap.n<400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){tap=null;getSelection()?.removeAllRanges();isolate(solo>=0?-1:+u.dataset.u)}else tap={n,x:e.clientX,y:e.clientY}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&view==='song'&&solo>=0&&!document.querySelector('dialog[open]'))isolate(-1)});
+$('fn').onclick=e=>{const b=e.target.closest('button');if(!b)return;pref.notes=b.dataset.v==='1';savePref();drawSong()};
 const size=d=>{pref.fs=Math.min(24,Math.max(9,pref.fs+d));savePref();drawSong()};$('sm').onclick=()=>size(-1);$('lg').onclick=()=>size(1);
 const trans=d=>{let n=(cur.tr||0)+d;if(Math.abs(n)>11)n=0;cur={...cur,tr:n};drawSong();clearTimeout(trans.t);const c=cur;trans.t=setTimeout(()=>S.put(c).catch(fail),600)};$('td').onclick=()=>trans(-1);$('tu').onclick=()=>trans(1);
 let raf=0,lastT=0,pos=0,lock=null;
@@ -647,17 +700,17 @@ async function makePdf(t){
   if(b.k==='pair'){for(const x of TabParser.wrapPair([TabParser.shift(b.c,tr,t),b.l],fit)){need(2*lh);if(x[0].trim())line(x[0],1);line(x[1])}y+=2;return}
   if(b.k!=='tab'){font(0);for(const x of d.splitTextToSize(b.t,612-2*M))line(x);return}
   const std=b.rows.length===6?'eBGDAE':b.rows.length===4?'GDAE':'',nm=b.names.map((x,i)=>x||std[i]||''),w=Math.max(1,...nm.map(x=>x.length))+1;
-  const ab=b.above.map(a=>({c:a.c,t:a.c?TabParser.shift(a.t,tr,t):a.t})),cs=TabParser.cuts(b.rows,fit-w,ab.map(a=>a.t));
+  const V=sysView(b,tr,t,p),ab=V.above,cs=TabParser.cuts(V.rows,fit-w,ab.map(a=>a.t));
   cs.forEach(([s,e],ci)=>{const last=ci===cs.length-1,sl=a=>last?a.t.slice(s):a.t.slice(s,e),pad=' '.repeat(w);need((ab.length+b.below.length+b.rows.length+1)*lh);
    for(const a of ab)if(sl(a).trim())line(pad+sl(a),a.c);
    const x0=M+w*cw,y0=y;d.setLineWidth(.5);d.setDrawColor(150);
    b.rows.forEach((r,i)=>d.line(x0,y0+i*10-3,x0+(e-s)*cw,y0+i*10-3));
    font(0);d.setTextColor(90);nm.forEach((x,i)=>d.text(x,M,y0+i*10));
-   font(1);b.rows.forEach((r,i)=>{for(const m of r.slice(s,e).matchAll(/\||[^-|]+/g)){const x=x0+m.index*cw,yy=y0+i*10;
+   font(1);V.rows.forEach((r,i)=>{for(const m of r.slice(s,e).matchAll(/\||[^-|]+/g)){const x=x0+m.index*cw,yy=y0+i*10;
     if(m[0]==='|'){if(i<b.rows.length-1)d.line(x+cw/2,yy-3,x+cw/2,yy+7)}
     else{d.setFillColor(255,255,255);d.rect(x,yy-7,m[0].length*cw,8.5,'F');d.setTextColor(20);d.text(m[0],x,yy)}}});
    y=y0+b.rows.length*10+2;
-   for(const a of b.below)if(sl(a).trim())line(pad+sl(a));if(last&&b.tail)line(pad+b.tail);y+=8})});
+   for(const a of V.below)if(sl(a).trim())line(pad+sl(a));if(last&&b.tail)line(pad+b.tail);y+=8})});
  return d.output('blob');
 }
 $('o-pdf').onclick=async()=>{$('ds').close();toast('Making the PDF…');const fn=([cur.artist,cur.title].filter(Boolean).join(' - ').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'tab')+'.pdf';
