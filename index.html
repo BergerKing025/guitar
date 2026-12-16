@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612162030">
+<meta name="build" content="202612162140">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -201,10 +201,10 @@ select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(
 <dialog id="dk" aria-label="Link loading"><label for="proxy" style="display:block;padding:6px 10px">Proxy address</label><input id="proxy" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"><p style="margin:8px 10px;font-size:14px;color:var(--dim)">Ultimate Guitar links are fetched through this service, which sees the links you load.</p><button id="preset">Use the default</button><button class="close">Done</button></dialog>
 <style>
 .ch{cursor:pointer;border-radius:3px}.ch:hover,.ch.on{background:light-dark(#f7dcd7,#4a2722)}
-#cs{display:flex;justify-content:safe center;gap:6px;overflow-x:auto;padding:10px 0 4px}@media(min-width:700px){#cs{flex-wrap:wrap;overflow:visible}}
-#cs button{flex:none;width:88px;padding:6px 4px 4px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--red)}#cs svg{display:block;width:74px;margin:2px auto 0;color:var(--ink)}#cs button.on{background:var(--field)}
+#cs{display:flex;justify-content:safe center;gap:10px 4px;overflow-x:auto;padding:10px 0 4px}@media(min-width:700px){#cs{flex-wrap:wrap;overflow:visible}}
+#cs button{flex:none;width:122px;padding:6px 2px;font:700 17px/1.3 var(--mono);color:var(--ink)}#cs svg{display:block;width:118px;margin:2px auto 0}#cs svg text,#card svg text{font-family:var(--mono)}#cs button.on{background:var(--field)}
 #card{position:fixed;z-index:8;width:190px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0005;padding:10px 12px;text-align:center;font-size:14px}
-#card b{display:block;font-size:18px}#card svg{display:block;width:150px;margin:4px auto 2px}#card small{color:var(--dim);font-size:13px;display:block}
+#card b{display:block;font:700 20px/1.3 var(--mono)}#card svg{display:block;width:164px;margin:4px auto 6px}#card small{color:var(--dim);font-size:13px;display:block}
 #dc p{margin:8px 10px 4px;font-size:18px;font-weight:600;overflow-wrap:anywhere}#dc span{display:block;margin:0 10px 10px;color:var(--dim);font-size:15px}#dc div{display:flex;gap:8px}#dc div button{text-align:center;font-weight:600;border:1px solid var(--line)}#dc #d-yes{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1b0a06)}
 </style>
 <div id="card" role="tooltip" hidden></div>
@@ -486,9 +486,9 @@ function findKey(blocks,tuning){
 }
 /* chord shapes. q: semitones above the root; the first list must be present, the second may be left out */
 const Q={'':[[0,4],[7]],m:[[0,3],[7]],7:[[0,4,10],[7]],m7:[[0,3,10],[7]],maj7:[[0,4,11],[7]],mmaj7:[[0,3,11],[7]],5:[[0,7],[]],6:[[0,4,9],[7]],m6:[[0,3,9],[7]],69:[[0,4,9,2],[7]],sus2:[[0,2,7],[]],sus4:[[0,5,7],[]],'7sus4':[[0,5,10],[7]],'9sus4':[[0,5,10,2],[7]],'13sus4':[[0,5,10,9],[7,2]],dim:[[0,3,6],[]],dim7:[[0,3,6,9],[]],m7b5:[[0,3,6,10],[]],aug:[[0,4,8],[]],'7#5':[[0,4,8,10],[]],'7b5':[[0,4,6,10],[]],9:[[0,4,10,2],[7]],m9:[[0,3,10,2],[7]],maj9:[[0,4,11,2],[7]],add9:[[0,4,2],[7]],madd9:[[0,3,2],[7]],'7b9':[[0,4,10,1],[7]],'7#9':[[0,4,10,3],[7]],11:[[0,5,10,2],[7,4]],m11:[[0,3,10,5],[7,2]],13:[[0,4,10,9],[7,2]],m13:[[0,3,10,9],[7,2]],maj13:[[0,4,11,9],[7,2]],'maj7#11':[[0,4,11,6],[7]],'7#11':[[0,4,10,6],[7]]};
-const X=null,FE={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],7:[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,X,1,1,0,X],sus4:[0,2,2,2,0,0],'7sus4':[0,2,0,2,0,0],5:[0,2,2,X,X,X],6:[0,X,-1,1,0,X],m6:[0,X,-1,0,0,X],m7b5:[0,X,0,0,-1,X],dim7:[0,X,-1,0,-1,X],aug:[0,X,2,1,1,X],'7#5':[0,X,0,1,1,X],9:[0,2,0,1,0,2],m9:[0,2,0,0,0,2],maj9:[0,X,1,1,0,2],add9:[0,2,2,1,0,2],13:[0,X,0,1,2,X],m11:[0,X,0,0,-2,X]},
+const X=null,FE={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],7:[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,X,1,1,0,X],sus4:[0,2,2,2,0,0],'7sus4':[0,2,0,2,0,0],5:[0,2,2,X,X,X],6:[0,X,-1,1,0,X],m6:[0,X,-1,0,0,X],m7b5:[0,X,0,0,-1,X],dim7:[0,X,-1,0,-1,X],aug:[0,X,2,1,1,X],'7#5':[0,X,0,1,1,X],9:[0,2,0,1,0,2],m9:[0,2,0,0,0,2],maj9:[0,X,1,1,0,2],13:[0,X,0,1,2,X],m11:[0,X,0,0,-2,X]},
  FA={'':[X,0,2,2,2,0],m:[X,0,2,2,1,0],7:[X,0,2,0,2,0],m7:[X,0,2,0,1,0],maj7:[X,0,2,1,2,0],sus2:[X,0,2,2,0,0],sus4:[X,0,2,2,3,0],'7sus4':[X,0,2,0,3,0],5:[X,0,2,2,X,X],6:[X,0,2,2,2,2],m6:[X,0,2,-1,1,X],m7b5:[X,0,1,0,1,X],dim7:[X,0,1,-1,1,X],aug:[X,0,3,2,2,X],9:[X,0,-1,0,0,X],m9:[X,0,-2,0,0,X],maj9:[X,0,-1,1,0,X],'7b9':[X,0,-1,0,-1,X],'7#9':[X,0,-1,0,1,X],'9sus4':[X,0,0,0,0,X],11:[X,0,0,0,0,X],69:[X,0,-1,-1,0,0],mmaj7:[X,0,2,1,1,0],'7b5':[X,0,1,0,2,X]};
-const OPEN={C:'x32010',D:'xx0232',E:'022100',G:'320003',A:'x02220',Am:'x02210',Em:'022000',Dm:'xx0231',C7:'x32310',D7:'xx0212',E7:'020100',G7:'320001',A7:'x02020',B7:'x21202',Am7:'x02010',Em7:'020000',Dm7:'xx0211',Cmaj7:'x32000',Dmaj7:'xx0222',Fmaj7:'xx3210',Gmaj7:'320002',Amaj7:'x02120',Emaj7:'021100',Cadd9:'x32030',Dsus2:'xx0230',Dsus4:'xx0233',Asus2:'x02200',Asus4:'x02230',Esus4:'022200',F:'133211',D6:'xx0202',Em9:'020002',Ddim7:'xx0101',Csus2:'x30013'};
+const OPEN={C:'x32010',D:'xx0232',E:'022100',G:'320003',A:'x02220',Am:'x02210',Em:'022000',Dm:'xx0231',C7:'x32310',D7:'xx0212',E7:'020100',G7:'320001',A7:'x02020',B7:'x21202',Am7:'x02010',Em7:'020000',Dm7:'xx0211',Cmaj7:'x32000',Dmaj7:'xx0222',Fmaj7:'xx3210',Gmaj7:'320002',Amaj7:'x02120',Emaj7:'021100',Cadd9:'x32030',Dsus2:'xx0230',Dsus4:'xx0233',Asus2:'x02200',Asus4:'x02230',Esus4:'022200',F:'133211',D6:'xx0202',C6:'x32210',G6:'320000',A6:'x02222',E6:'022120',Am6:'x02212',Em6:'022020',Em9:'020002',Ddim7:'xx0101',Csus2:'x30013'};
 function chordParts(c){
  const m=/^\(?([A-G][#b]?)([^\/]*?)(?:\/([A-G][#b]?))?\)?\*?$/.exec(c);if(!m)return null;let q=m[2].replace(/[()\s]/g,'');
  q=q.replace(/^(?:maj|major|M)(?=7|9|13)/,'maj').replace(/^(?:maj|major|M)$/,'').replace(/^(?:min|minor)/,'m').replace(/^m(?:maj|M)7$/,'mmaj7').replace(/^°/,'dim').replace(/^ø7?$/,'m7b5').replace(/^\+7$/,'7#5').replace(/^\+$/,'aug').replace(/^aug7$|^7aug$|^7\+5?$/,'7#5').replace(/^sus$/,'sus4').replace(/^7sus$/,'7sus4').replace(/^(?:9sus|sus9)$/,'9sus4').replace(/^(?:13sus|sus13)$/,'13sus4').replace(/^(?:add2|2)$/,'add9').replace(/^madd2$/,'madd9').replace(/^6\/?9$/,'69').replace(/^m7-5$/,'m7b5').replace(/^7-9$/,'7b9').replace(/^7\+9$/,'7#9').replace(/^m7add11$/,'m11');
@@ -533,6 +533,20 @@ function search(need,opt,bass,open){
  }
  return res.sort((a,b)=>a.s-b.s).slice(0,3).map(x=>x.sh);
 }
+/* which finger goes where: index on the lowest fret, laid flat as a barre when one finger has to cover several strings */
+function fingering(f){
+ const on=f.map((v,i)=>({v,i})).filter(x=>x.v);if(!on.length)return{f:f.map(()=>0),bars:[]};
+ const lo=Math.min(...on.map(x=>x.v)),L=on.filter(x=>x.v===lo).map(x=>x.i),a=L[0],z=L[L.length-1],clear=!f.slice(a,z+1).includes(0);
+ const bar=L.length>1&&clear&&(on.length>4||z-a>1&&!f.includes(0))?{fret:lo,a,z}:null,out=f.map(()=>0);
+ let rest=on.sort((x,y)=>x.v-y.v||x.i-y.i);if(bar){L.forEach(i=>out[i]=1);rest=rest.filter(x=>x.v!==lo)}
+ let k=bar?1:0;const bars=bar?[{...bar,n:1}]:[];
+ if(rest.length>4-k){/* too many for single fingers: the third finger can lie flat too */
+  if(!bar&&L.length===1){out[L[0]]=1;rest=rest.slice(1)}
+  const v=rest[0].v,i0=rest[0].i,i1=rest[rest.length-1].i;if(rest.every(x=>x.v===v)&&f.slice(i0,i1+1).every(x=>x===v)){rest.forEach(x=>out[x.i]=3);return{f:out,bars:[...bars,{fret:v,a:i0,z:i1,n:3}]}}
+  return{f:f.map(()=>0),bars}}
+ rest.forEach((x,q)=>{k=Math.max(k+1,Math.min(x.v-lo+1,4-(rest.length-1-q)));out[x.i]=k});
+ return{f:out,bars};
+}
 const chCache=new Map();
 function shapes(name,tuning,strings){
  const k=[name,tuning,strings].join();if(chCache.has(k))return chCache.get(k);const c=chordParts(name);let out=[];
@@ -547,7 +561,7 @@ function shapes(name,tuning,strings){
  }
  const v={parts:c,list:out.slice(0,4),tones:c&&Q[c.q]?[...Q[c.q][0],...Q[c.q][1]].map(x=>(x+c.root)%12):[]};chCache.set(k,v);return v;
 }
-return{parse,Q,shapes,chordParts,isChord:x=>CH.test(x),findKey,readKey,keyName,keyFlat,notes,opens,shift,cuts,wrapPair,isChords,tabLine};
+return{parse,Q,shapes,fingering,chordParts,isChord:x=>CH.test(x),findKey,readKey,keyName,keyFlat,notes,opens,shift,cuts,wrapPair,isChords,tabLine};
 })();
 </script>
 
@@ -755,13 +769,16 @@ $('cs').onclick=e=>{const el=e.target.closest('.ch');if(el)showCard(el,card?.el=
 
 /* chord card: hover with a mouse, tap on a phone; click again for the next shape */
 let card=null;
+function layout(f){const fr=f.filter(x=>x),hi=Math.max(...fr,0),base=hi<=5?1:Math.min(...fr);return{base,rows:Math.max(5,hi-base+1),...TabParser.fingering(f)}}
 function diagram(f){
- const n=f.length,fr=f.filter(x=>x),hi=Math.max(...fr,0),lo=fr.length?Math.min(...fr):1,base=hi<=4?1:lo,rows=Math.max(4,hi-base+1),W=150,L=24,R=14,T=20,H=24,dx=(W-L-R)/(n-1);let o='';
- for(let i=0;i<=rows;i++)o+=`<path d="M${L} ${T+i*H}H${W-R}" stroke="currentColor" stroke-width="${i||base>1?1:4}"/>`;
- for(let i=0;i<n;i++){const x=L+i*dx;o+=`<path d="M${x} ${T}V${T+rows*H}" stroke="currentColor" stroke-width="1"/>`;const v=f[i];
-  if(v===null)o+=`<path d="M${x-4} 6l8 8M${x+4} 6l-8 8" stroke="currentColor" stroke-width="1.5"/>`;else if(!v)o+=`<circle cx="${x}" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>`;else o+=`<circle cx="${x}" cy="${T+(v-base+.5)*H}" r="8" fill="var(--red)"/>`}
- if(base>1)o+=`<text x="${L-12}" y="${T+H/2+5}" text-anchor="end" font-size="14" fill="currentColor">${base}</text>`;
- return`<svg viewBox="-6 0 ${W+6} ${T+rows*H+4}" role="img" aria-label="${esc(f.map(x=>x??'x').join(' '))}">${o}</svg>`;
+ const n=f.length,g=layout(f),{base,rows,bars}=g,dx=100/(n-1),X=i=>24+i*dx,T=24,H=24,Y=v=>T+(v-base+.5)*H,num=(x,y,t)=>`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--bg)">${t}</text>`;let o='';
+ for(let i=1;i<=rows;i++)o+=`<path d="M24 ${T+i*H}H124" stroke="currentColor" stroke-opacity="${i===rows?1:.55}" stroke-width="1.6"/>`;
+ for(let i=0;i<n;i++)o+=`<path d="M${X(i)} ${T}V${T+rows*H}" stroke="currentColor" stroke-width="2"/>`;
+ o+=base===1?`<path d="M23 ${T}H125" stroke="currentColor" stroke-width="6"/>`:`<path d="M23 ${T}H125" stroke="currentColor" stroke-width="2"/><text x="147" y="${T+H/2+5}" text-anchor="end" font-size="14" font-weight="700" fill="currentColor">${base}</text>`;
+ f.forEach((v,i)=>{const x=X(i);if(v===null)o+=`<path d="M${x-5} 4l10 10M${x+5} 4l-10 10" stroke="currentColor" stroke-width="2"/>`;else if(!v)o+=`<circle cx="${x}" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="2"/>`;
+  else if(!bars.some(b=>v===b.fret&&i>=b.a&&i<=b.z))o+=`<circle cx="${x}" cy="${Y(v)}" r="10" fill="currentColor"/>`+(g.f[i]?num(x,Y(v),g.f[i]):'')});
+ for(const bar of bars)o+=`<rect x="${X(bar.a)-10}" y="${Y(bar.fret)-9}" width="${X(bar.z)-X(bar.a)+20}" height="18" rx="9" fill="currentColor"/>`+num((X(bar.a)+X(bar.z))/2,Y(bar.fret),bar.n);
+ return`<svg viewBox="0 0 148 ${T+rows*H+3}" role="img" aria-label="${esc(f.map(x=>x??'x').join(' '))}">${o}</svg>`;
 }
 function shapesFor(name,p=parsed){
  const uke=/ukulele/i.test(cur.tuning||''),g=TabParser.shapes(name,uke?'Ukulele':/bass/i.test(cur.tuning||'')?'':cur.tuning||'',uke?4:6),k=TabParser.chordParts(name),own=[];
@@ -772,7 +789,8 @@ function showCard(el,i=0){
  const name=el.dataset.c.replace(/[()*]/g,m=>m==='*'?'':m).replace(/^\((.*)\)$/,'$1'),v=shapesFor(name),c=$('card'),n=v.list.length;hideCard();card={el,i:n?i%n:0,n};el.classList.add('on');
  const x=v.list[card.i],flat=/b/.test(name.slice(1,2))||parsed?.K?.flat&&!/#/.test(name),N=(flat?'C Db D Eb E F Gb G Ab A Bb B':'C C# D D# E F F# G G# A A# B').split(' '),tones=[...new Set([v.parts?.bass??v.parts?.root,...v.tones])].filter(q=>q!==undefined&&q!==null);
  c.innerHTML=`<b>${esc(name)}</b>`+(x?diagram(x.f)+(tones.length>1?`<small>${tones.map(q=>N[q]).join(' ')}</small>`:'')+(x.own?'<small>Shape from this tab</small>':'')+(n>1?`<small>${card.i+1} of ${n}, click for next</small>`:''):'<small>No shape known for this one</small>');
- c.hidden=false;const r=el.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight;c.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';c.style.top=(r.bottom+h+8<innerHeight?r.bottom+6:Math.max(8,r.top-h-6))+'px';
+ c.hidden=false;const r=el.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight;c.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';c.style.top=(r.bottom+h+8<innerHeight?r.bottom+6:r.top-h-6>=8?r.top-h-6:Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2)))+'px';
+ if(r.bottom+h+8>=innerHeight&&r.top-h-6<8)c.style.left=(r.right+w+14<innerWidth?r.right+8:Math.max(4,r.left-w-8))+'px';
 }
 function hideCard(){if(!card)return;card.el.classList.remove('on');card=null;$('card').hidden=true}
 $('sheet').addEventListener('pointerover',e=>{const el=e.target.closest('.ch');if(e.pointerType==='mouse'&&el&&card?.el!==el)showCard(el)});
@@ -1178,9 +1196,11 @@ async function makePdf(t){
  d.setTextColor(20);font(1,18,'helvetica');for(const x of d.splitTextToSize(t.title||'Untitled',612-2*M)){d.text(x,M,y);y+=21}
  font(0,11,'helvetica');const sub=[t.artist,t.album,t.tuning,t.capo?'Capo '+t.capo:'',keyLine(p.K)].filter(Boolean).join('  |  ');if(sub){const q=d.splitTextToSize(sub,612-2*M);d.text(q,M,y);y+=9+13*q.length}
  if(!pref.hideShapes){const nm=[...new Set(p.blocks.flatMap(b=>b.k==='pair'?[b.c]:b.k==='chords'?[b.t]:b.k==='tab'?b.above.filter(a=>a.c).map(a=>a.t):[]).flatMap(l=>TabParser.shift(l,tr,t).split(/[\s|,]+/)).map(x=>x.replace(/[()*]/g,'')).filter(x=>TabParser.isChord(x)))],sh=strip(p,nm,!(t.simp||tr||t.acc));
-  sh.forEach((c,i)=>{const col=i%9,X=M+col*58+8;if(!col){if(i)y+=74;need(74)}const fr=c.f.filter(x=>x),hi=Math.max(...fr,0),base=hi<=4?1:Math.min(...fr),rows=Math.max(4,hi-base+1),n=c.f.length,dx=35/(n-1),H=9,T=y+18;
-   font(1,9,'helvetica');d.setTextColor(170,40,25);d.text(c.n,X+17,y+4,{align:'center'});d.setDrawColor(60);d.setLineWidth(.5);for(let k=0;k<=rows;k++){d.setLineWidth(!k&&base===1?1.6:.5);d.line(X,T+k*H,X+35,T+k*H)}d.setLineWidth(.5);font(0,6,'helvetica');d.setTextColor(60);if(base>1)d.text(String(base),X-3,T+7,{align:'right'});
-   c.f.forEach((v,k)=>{const x=X+k*dx;d.line(x,T,x,T+rows*H);if(v===null)d.text('x',x,T-3,{align:'center'});else if(!v)d.circle(x,T-5,1.6);else{d.setFillColor(30,30,30);d.circle(x,T+(v-base+.5)*H,2.7,'F')}})});if(sh.length)y+=80}
+  sh.forEach((c,i)=>{const col=i%8,X=M+col*65+10,W=45,H=10.5;if(!col){if(i)y+=94;need(94)}const g=layout(c.f),n=c.f.length,dx=W/(n-1),T=y+22,at=k=>X+k*dx,Y=v=>T+(v-g.base+.5)*H,num=(x,yy,t)=>{font(1,6.5,'courier');d.setTextColor(255);d.text(String(t),x,yy+2.1,{align:'center'})};
+   font(1,11,'courier');d.setTextColor(20);d.text(c.n,X+W/2,y+6,{align:'center'});d.setDrawColor(20);d.setFillColor(20,20,20);d.setLineWidth(.6);for(let k=0;k<=g.rows;k++)d.line(X,T+k*H,X+W,T+k*H);if(g.base===1){d.setLineWidth(2.4);d.line(X-.3,T,X+W+.3,T)}else{font(1,7,'courier');d.text(String(g.base),X+W+6,T+7)}
+   d.setLineWidth(.8);c.f.forEach((v,k)=>{const x=at(k);d.line(x,T,x,T+g.rows*H);if(v===null){d.line(x-2,T-8.5,x+2,T-4.5);d.line(x+2,T-8.5,x-2,T-4.5)}else if(!v)d.circle(x,T-6.5,2.1)});
+   c.f.forEach((v,k)=>{if(!v||g.bars.some(b=>v===b.fret&&k>=b.a&&k<=b.z))return;d.setFillColor(20,20,20);d.circle(at(k),Y(v),4.3,'F');if(g.f[k])num(at(k),Y(v),g.f[k])});
+   for(const b of g.bars){d.setFillColor(20,20,20);d.roundedRect(at(b.a)-4.3,Y(b.fret)-3.9,at(b.z)-at(b.a)+8.6,7.8,3.9,3.9,'F');num((at(b.a)+at(b.z))/2,Y(b.fret),b.n)}});if(sh.length)y+=100}
  p.blocks.forEach(b=>{
   if(b.k==='gap'){y+=7;return}
   if(b.k==='sec'){if(!heads)return;y+=8;need(70);font(1,12,'helvetica');d.setTextColor(23,96,143);d.text(b.t,M,y);y+=16;return}
