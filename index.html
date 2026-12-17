@@ -2,11 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612172038">
+<meta name="build" content="202612172040">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="Tabs">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#17608f">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
@@ -1279,8 +1282,11 @@ async function makePdf(t){
 }
 $('o-pdf').onclick=async()=>{$('ds').close();toast('Making the PDF…');const fn=([cur.artist,cur.title].filter(Boolean).join(' - ').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'tab')+'.pdf';
  let b;try{b=await makePdf(cur)}catch(e){return toast(e?.my||'The PDF couldn’t be made.')}
- if(local){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();return}
+ if(local)return give(b,fn);
  try{await dls.save({filename:fn,data:b})}catch{toast('The PDF wasn’t saved.')}};
+async function give(blob,fn){const alone=navigator.standalone||matchMedia('(display-mode:standalone)').matches,f=new File([blob],fn,{type:blob.type});
+ if(alone&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
 const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m),()=>toast('Copying was blocked by the browser.'));
 $('o-copy').onclick=()=>{$('ds').close();copy(cur.raw,'Copied')};
 $('o-del').onclick=()=>{$('ds').close();$('d-q').textContent='Delete “'+(cur.title||'Untitled')+'”?';$('dc').showModal()};
@@ -1289,7 +1295,7 @@ $('d-yes').onclick=async()=>{$('dc').close();const t=cur;try{await S.del(t.id);t
 const dump=()=>JSON.stringify({app:'guitar-tabs',tabs},null,1);
 $('cpy').onclick=()=>{$('dl').close();copy(dump(),'Backup copied')};
 $('exp').onclick=async()=>{$('dl').close();const d=new Date(),fn=`guitar-tabs-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
- if(local){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download=fn;a.click();return}
+ if(local)return give(new Blob([dump()],{type:'application/json'}),fn);
  try{await dls.save({filename:fn,data:dump()})}catch{toast('The backup wasn’t saved.')}};
 $('imp').onclick=()=>{$('dl').close();$('file').click()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
