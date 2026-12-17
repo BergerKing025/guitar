@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612172040">
+<meta name="build" content="202612172103">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -55,6 +55,7 @@ input,textarea{width:100%;background:var(--field);border:1px solid var(--line);b
 #empty{padding:36px 0;text-align:center}#empty p{margin:0 0 16px;font-size:20px;font-weight:600}
 #status{color:var(--dim);font-size:14px;margin:12px 0}
 #syncbar{display:flex;align-items:center;gap:8px;background:var(--field);border-radius:10px;padding:2px 4px 2px 14px;margin-top:8px;font-size:15px}#syncbar span{flex:1}#syncbar button{flex:none}
+.nosync{background:light-dark(#fff1cf,#3d3212);color:light-dark(#3f2f00,#ffe6a3);font-size:15px}.nosync .in{display:flex;align-items:center;gap:8px;padding-block:4px!important}.nosync span{flex:1}.nosync button{flex:none;font-weight:700;text-decoration:underline}
 #dg{width:min(440px,94vw)}#dg h3{margin:6px 10px 4px;font-size:18px}#dg p{margin:8px 10px;font-size:15px}#dg ol{margin:8px 0;padding:0 10px 0 30px;font-size:15px}#dg li{margin:6px 0}#dg a{color:var(--link)}#dg input{margin:6px 10px;width:calc(100% - 20px)}#g-go{width:calc(100% - 20px)!important;margin:6px 10px;text-align:center!important}
 </style>
 <section class="view" id="lib">
@@ -216,7 +217,7 @@ select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(
 #dc p{margin:8px 10px 4px;font-size:18px;font-weight:600;overflow-wrap:anywhere}#dc span{display:block;margin:0 10px 10px;color:var(--dim);font-size:15px}#dc div{display:flex;gap:8px}#dc div button{text-align:center;font-weight:600;border:1px solid var(--line)}#dc #d-yes{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1b0a06)}
 </style>
 <div id="card" role="tooltip" hidden></div>
-<dialog id="dc" aria-labelledby="d-q"><p id="d-q"></p><span>You can undo this for a few seconds afterward.</span><div><button id="d-no" autofocus>Cancel</button><button id="d-yes">Delete</button></div></dialog>
+<dialog id="dc" aria-labelledby="d-q"><p id="d-q"></p><span>You can undo this for a few seconds afterward.</span><span id="d-local" hidden>This device isn’t connected to GitHub, so it will stay on your other devices.</span><div><button id="d-no" autofocus>Cancel</button><button id="d-yes">Delete</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 
 <script id="parser">
@@ -624,12 +625,18 @@ const Sync=(()=>{
   catch(e){st.err=e?.my||'The tabs couldn’t be synced.';st.soft=!!e?.soft;if(st.soft&&token())timer=setTimeout(run,60000)}
   st.busy=false;show();if(again){again=false;return run()}return!st.err;
  }
+ /* on every screen that changes tabs, say so up front when the change can't leave this device */
+ function warn(){const bad=token()&&st.err&&!st.soft,m=!st.on||token()&&!bad?'':bad?'GitHub saving has stopped working, so changes stay only on this device.':'This device isn’t connected to GitHub, so changes stay only here.';
+  for(const v of['edit','segv','mix','duo']){let w=$(v).querySelector('.nosync');if(!w){w=document.createElement('div');w.className='nosync';w.setAttribute('role','alert');w.innerHTML='<div class="in"><span></span><button type="button">Connect</button></div>';$(v).querySelector('.bar').after(w);w.querySelector('button').onclick=()=>openGit()}w.hidden=!m;w.querySelector('span').textContent=m}
+  $('d-local').hidden=!m;return m}
+ let told=false;
  const waiting=()=>remote?!same({tabs,gone},remote):tabs.length>0;
  function show(){
+  warn();
   const b=$('syncbar');if(!b)return;const k=token(),m=!st.on?'':k?(st.err||''):(waiting()&&tabs.length?'Tabs you add here are saved only in this browser.':'');
   b.hidden=!m;b.firstElementChild.textContent=m;b.lastElementChild.textContent=k?'Check':'Save to GitHub';
   $('g-state').textContent=k?(st.busy?'Saving…':st.err||'Connected. Tabs save to '+st.repo+' on their own.'):'';$('g-off').hidden=!k;$('g-setup').hidden=!!k&&!st.err}
- return{st,run,show,merge,token,soon(){if(!st.on)return;show();if(token()){clearTimeout(timer);timer=setTimeout(run,2000)}},flush(){if(st.on&&token()&&waiting())run()}};
+ return{st,run,show,merge,token,soon(){if(!st.on)return;show();if(!told&&warn()&&!['edit','segv','mix','duo'].includes(view)){told=true;setTimeout(()=>{if($('toast').hidden)toast('Saved only on this device',openGit,'Connect',8000)},50)}if(token()){clearTimeout(timer);timer=setTimeout(run,2000)}},flush(){if(st.on&&token()&&waiting())run()}};
 })();
 const S={
  async put(t){const{id,...d}=t;if(local){const old=tabs;tabs=mine().filter(x=>x.id!==id).concat({...t,mod:Date.now()});if(gone[id]){delete gone[id];ls.set('tab-gone',gone)}if(!ls.set('tab-library',tabs)){tabs=old;throw Error('full')}draw();Sync.soon();return}
