@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Guitar tab library</title>
 <meta name="claude:search" content="A personal guitar tab library, like a songbook app. Paste plain-text tabs, or add a screenshot or PDF, and it finds the song, artist, tuning and capo, then redraws the strings to fit the screen. Browse by artist, song or tuning, search, star, transpose chords and auto-scroll while playing. Blue header with drawn guitar strings, white or night pages.">
-<meta name="build" content="202612162330">
+<meta name="build" content="202612171938">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
@@ -200,7 +200,7 @@ select{font:inherit;color:inherit;font-size:16px;min-height:44px;background:var(
 <button id="g-off" hidden>Disconnect this browser</button><button class="close">Close</button></dialog>
 <dialog id="dk" aria-label="Link loading"><label for="proxy" style="display:block;padding:6px 10px">Proxy address</label><input id="proxy" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"><p style="margin:8px 10px;font-size:14px;color:var(--dim)">Ultimate Guitar links are fetched through this service, which sees the links you load.</p><button id="preset">Use the default</button><button class="close">Done</button></dialog>
 <style>
-.ch{cursor:pointer;border-radius:3px}.ch:hover,.ch.on{background:light-dark(#f7dcd7,#4a2722)}
+.cue{color:var(--dim);font-weight:400}.ch{cursor:pointer;border-radius:3px}.ch:hover,.ch.on{background:light-dark(#f7dcd7,#4a2722)}
 #cs{display:flex;justify-content:safe center;gap:10px 4px;overflow-x:auto;padding:10px 0 4px}@media(min-width:700px){#cs{flex-wrap:wrap;overflow:visible}}
 #cs button{flex:none;width:122px;padding:6px 2px;font:700 17px/1.3 var(--mono);color:var(--ink)}#cs svg{display:block;width:118px;margin:2px auto 0}#cs svg text,#card svg text{font-family:var(--mono)}#cs button.on,#cs button:hover{background:var(--field)}
 #card{position:fixed;z-index:8;width:190px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0005;padding:10px 12px;text-align:center;font-size:14px}
@@ -241,9 +241,13 @@ function tabLine(l){
 }
 /* a string whose name is a typo ("5|--9--|") still belongs to the lines around it */
 function oddLine(l){const m=/^(\s*)([^\s|\-]{1,2})\s*(\|.*)$/.exec(l);if(!m)return null;const t=tabLine(m[1]+'E'+l.slice(m[1].length+m[2].length));return t&&{...t,n:'?',at:l.length-m[3].length}}
+/* playing notes written among chords: anything in parentheses that isn't a chord, and a few common words */
+const CUE=/^(?:\(?(?:hold|let|ring|out|stop|pause|rest|repeat|strum|once|twice|times|slow(?:ly)?|fast(?:er)?|mute[ds]?|fade|play|then|end)\)?[.,:;!]*)$/i;
 function isChords(l){
+ const bare=l.replace(/\(([^()]*)\)/g,(m,a)=>a.trim()&&a.trim().split(/[\s,]+/).every(x=>CH.test(x)||FILL.test(x))?m:' ');
+ if(bare!==l&&bare.trim()&&isChords(bare))return true;
  const t=l.replace(/[|,]/g,' ').trim().split(/\s+/).filter(Boolean);
- const n=t.filter(x=>CH.test(x)).length;if(n&&t.every(x=>CH.test(x)||FILL.test(x)))return true;
+ const n=t.filter(x=>CH.test(x)).length;if(n&&t.every(x=>CH.test(x)||FILL.test(x))||n>1&&t.every(x=>CH.test(x)||FILL.test(x)||CUE.test(x)))return true;
  /* a row with bar lines that is mostly chords is still a chord row, whatever else is in it */
  return n>1&&n>=t.length*.6&&(l.match(/\|/g)||[]).length>1;
 }
@@ -334,11 +338,13 @@ function parse(text,known=[]){
  }
  /* a note squeezed between two lines of tab belongs to the one below it, except palm mutes in tabs that write those underneath */
  let pmB=0,pmA=0;L.forEach((l,n)=>{if(!/P\.?M/.test(l)||tabLine(l))return;const u=n>0&&!!tabLine(L[n-1]),d=!!(L[n+1]&&tabLine(L[n+1]));if(u&&!d)pmB++;else if(d&&!u)pmA++});const pmBelow=pmB>pmA;
+ /* some sites paste with a blank line after every row: then a single blank line means nothing, and two mean a break */
+ let full=0,split2=0;{let last=-1;L.forEach((l,n)=>{if(!l.trim()||ds.lines.has(n))return;if(last>=0){full++;if(n-last>1)split2++}last=n})}const dbl2=full>=8&&split2>=full*.85;
  const push=b=>{if(b.k==='gap'&&(!blocks.length||blocks[blocks.length-1].k==='gap'))return;if(b.ln===undefined)b.ln=i;blocks.push(b)};
  for(i=0;i<L.length;i++){
   const l=L[i];
   if(use.has(i))continue;
-  if(!l.trim()){push({k:'gap'});continue}
+  if(!l.trim()){if(!dbl2||!(L[i-1]||'').trim()||!(L[i+1]||'').trim())push({k:'gap'});continue}
   let t=tabLine(l);if(!t&&L[i+1]&&tabLine(L[i+1])&&L[i+2]&&tabLine(L[i+2]))t=oddLine(l);
   if(t){
    t.li=i;const run=[t];let j=i+1,dbl=false;
@@ -364,8 +370,8 @@ function parse(text,known=[]){
   if(k=/^\s*\{(?:c|comment|start_of_\w+|so[cvb])\s*:?\s*([^}]*)\}/i.exec(l)){if(k[1])push({k:'sec',t:k[1]});continue}
   if(/^\s*\{.*\}\s*$/.test(l))continue;
   if(isChords(l)){
-   const n=L[i+1];
-   if(n&&n.trim()&&!use.has(i+1)&&!isChords(n)&&!tabLine(n)&&!sec1.test(n)&&!sec2.test(n)&&!/^\s*\[/.test(n)&&!/^[\s\-=_*#~.+]+$/.test(n)&&!(annot(n)&&L[i+2]&&tabLine(L[i+2]))){push({k:'pair',c:l,l:n});i++}
+   const sp=dbl2&&!(L[i+1]||'').trim()&&(L[i+2]||'').trim()?2:1,n=L[i+sp];
+   if(n&&n.trim()&&!use.has(i+sp)&&!isChords(n)&&!tabLine(n)&&!sec1.test(n)&&!sec2.test(n)&&!/^\s*\[/.test(n)&&!/^[\s\-=_*#~.+]+$/.test(n)&&!(annot(n)&&L[i+sp+1]&&tabLine(L[i+sp+1]))){push({k:'pair',c:l,l:n});i+=sp}
    else push({k:'chords',t:l});continue}
   if(sec1.test(l)){push({k:'sec',t:l.trim().replace(/[:.\-]\s*$/,'')});continue}
   if((k=sec2.exec(l))&&isChords(k[2])){push({k:'sec',t:k[1].trim(),rest:k[2]});push({k:'chords',t:k[2]});continue}
@@ -382,7 +388,7 @@ function parse(text,known=[]){
  if(!m.tuning){const f=tabs.find(s=>s.names.length>3&&s.names.every(Boolean));
   if(f){const q=[...f.names].reverse();m.tuning=TK[q.map(pc).join()]||q.map(x=>x[0].toUpperCase()+(x[1]||'')).join(' ')}}
  const chords=blocks.filter(b=>b.k==='pair'||b.k==='chords').length;
- return{meta:m,defs:ds.defs,blocks,systems:tabs.length,fixed:tabs.reduce((a,s)=>a+s.fix,0),chords,
+ return{meta:m,defs:ds.defs,spaced:dbl2,blocks,systems:tabs.length,fixed:tabs.reduce((a,s)=>a+s.fix,0),chords,
   hasChords:chords>0||tabs.some(s=>s.above.some(a=>a.c)),kind:tabs.length?(chords?'Tab and chords':'Tab'):chords?'Chords':'Text'};
 }
 const FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -730,7 +736,7 @@ function sysView(b,tr,o,p){
  return v?{rows:v.rows,above:ab.map(a=>({...a,t:v.map(a.t)})),below:b.below.map(a=>({...a,t:v.map(a.t)})),notes:true,home:p.K&&p.K.home>=0?(flatSong(o,p)?'C Db D Eb E F Gb G Ab A Bb B':'C C# D D# E F F# G G# A A# B').split(' ')[p.K.home]:''}:{rows:b.rows,above:ab,below:b.below};
 }
 const noteHTML=(r,h)=>r.replace(/-+|\||[A-G][#b]?|[^-|A-G]+/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':/^[A-G]/.test(x)?`<b${x===h?' class="h"':''}>${x}</b>`:`<b class="t">${esc(x)}</b>`);
-const chHTML=l=>l.replace(/[^\s|,]+|[\s|,]+/g,x=>TabParser.isChord(x)?`<span class="ch" data-c="${esc(x)}">${esc(x)}</span>`:esc(x));
+const chHTML=l=>l.replace(/[^\s|,]+|[\s|,]+/g,x=>TabParser.isChord(x)?`<span class="ch" data-c="${esc(x)}">${esc(x)}</span>`:/[a-z]{2}/i.test(x)?`<span class="cue">${esc(x)}</span>`:esc(x));
 const strHTML=r=>r.replace(/-+|\||[a-zA-Z~\/\\^*:()<>=.\[\]]+|[^-|]/g,x=>x[0]==='-'?' '.repeat(x.length):x==='|'?'<i> </i>':x==='?'?'<b class="q">?</b>':/^\d/.test(x)?`<b>${x}</b>`:`<b class="${/^[xX]+$/.test(x)?'':'t'}">${esc(x)}</b>`);
 const isMusic=b=>b.k==='tab'||b.k==='pair'||b.k==='chords';
 /* headings worth showing: not when a single one covers the whole tab */
@@ -857,7 +863,7 @@ function drawSeg(){
   if(b.k==='gap'){if(prev!=='head'&&prev!=='start')prev='gap';h+='<div class="gap"></div>';continue}
   if(b.k==='sec'){if(seg.names.has(b.ln)){h+=head(b.ln);prev='head'}else prev='gap';continue}
   if(seg.names.has(b.ln)&&!seg.old.has(b.ln)){h+=head(b.ln);prev='head'}
-  else if(prev!=='head'&&(prev!=='line'||b.k==='tab'))h+=`<button class="slot" data-add="${b.ln}">Start a section here</button>`;
+  else if(prev!=='head'&&(prev!=='line'||b.k==='tab'||seg.p.spaced))h+=`<button class="slot" data-add="${b.ln}">Start a section here</button>`;
   h+=sheetHTML({...seg.p,blocks:[b]},fit,cur.tr||0,cur);prev='line';
  }
  el.innerHTML=h||'<p>There’s nothing to split in this tab.</p>';fitCols(el,pref.fs);$('gscroll').scrollTop=y;
